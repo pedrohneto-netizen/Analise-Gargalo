@@ -73,7 +73,7 @@ st.set_page_config(
 )
 
 # ==============================================================================
-# CSS CUSTOMIZADO (IDENTIDADE VISUAL DARK / SHOPEE NEON + ANIMAÇÕES FLUTUANTES)
+# CSS CUSTOMIZADO (IDENTIDADE VISUAL DARK / SHOPEE NEON + ESPAÇAMENTO LIMPO)
 # ==============================================================================
 st.markdown("""
 <style>
@@ -93,6 +93,12 @@ st.markdown("""
         font-family: 'Poppins', sans-serif;
     }
 
+    .block-container {
+        padding-top: 1.5rem !important;
+        padding-bottom: 2.5rem !important;
+        max-width: 1380px !important;
+    }
+
     [data-testid="manage-app-button"],
     .stAppDeployButton,
     button[kind="manageApp"],
@@ -106,7 +112,12 @@ st.markdown("""
     [data-testid="stSidebar"] {
         background: linear-gradient(180deg, #161616 0%, #0A0A0A 100%) !important;
         border-right: 2px solid var(--shopee-orange) !important;
-        box-shadow: 4px 0 20px rgba(238, 77, 45, 0.25) !important;
+        box-shadow: 4px 0 20px rgba(238, 77, 45, 0.22) !important;
+    }
+
+    [data-testid="stSidebar"] .block-container {
+        padding-top: 1.1rem !important;
+        padding-bottom: 1.5rem !important;
     }
 
     input, textarea, select,
@@ -120,6 +131,11 @@ st.markdown("""
         background-color: #1E1E1E !important;
         color: #FFFFFF !important;
         border-color: #333333 !important;
+    }
+
+    [data-testid="stFileUploader"] section {
+        border-radius: 12px !important;
+        padding: 14px 16px !important;
     }
 
     [data-baseweb="popover"],
@@ -140,6 +156,7 @@ st.markdown("""
         color: #FFFFFF !important;
         border: none !important;
         font-weight: 700 !important;
+        border-radius: 10px !important;
         box-shadow: 0 0 15px rgba(238, 77, 45, 0.45) !important;
         transition: all 0.25s ease-in-out !important;
     }
@@ -152,6 +169,7 @@ st.markdown("""
         background-color: #1E1E1E !important;
         color: #FFFFFF !important;
         border: 1px solid #3A3A3A !important;
+        border-radius: 10px !important;
         transition: all 0.2s ease-in-out !important;
     }
     button[kind="secondary"]:hover {
@@ -164,6 +182,7 @@ st.markdown("""
         background-color: #1A1A1A !important;
         border: 1px solid #2E2E2E !important;
         border-radius: 10px !important;
+        margin-top: 8px !important;
     }
 
     label, p, span, h1, h2, h3, h4 {
@@ -178,15 +197,15 @@ st.markdown("""
             transform: translateY(0px) rotate(0deg);
         }
         50% {
-            transform: translateY(-7px) rotate(0.6deg);
+            transform: translateY(-6px) rotate(0.5deg);
         }
     }
 
     @keyframes floatCardEntrance {
         0% {
             opacity: 0;
-            transform: translateY(26px) scale(0.97);
-            filter: blur(3px);
+            transform: translateY(22px) scale(0.98);
+            filter: blur(2px);
         }
         100% {
             opacity: 1;
@@ -217,7 +236,7 @@ st.markdown("""
     @keyframes introBoxFloatIn {
         0% {
             opacity: 0;
-            transform: translateY(34px) scale(0.93);
+            transform: translateY(30px) scale(0.94);
         }
         20% {
             opacity: 1;
@@ -225,20 +244,20 @@ st.markdown("""
         }
         80% {
             opacity: 1;
-            transform: translateY(-6px) scale(1);
+            transform: translateY(-5px) scale(1);
         }
         100% {
             opacity: 0;
-            transform: translateY(-22px) scale(0.97);
+            transform: translateY(-20px) scale(0.97);
         }
     }
 
     @keyframes pulseGlow {
         0%, 100% {
-            box-shadow: 0 0 14px rgba(238, 77, 45, 0.30);
+            box-shadow: 0 0 14px rgba(238, 77, 45, 0.28);
         }
         50% {
-            box-shadow: 0 0 26px rgba(255, 87, 34, 0.58);
+            box-shadow: 0 0 24px rgba(255, 87, 34, 0.52);
         }
     }
 
@@ -250,50 +269,53 @@ st.markdown("""
         display: flex;
         align-items: center;
         justify-content: center;
-        animation: introSplashFadeOut 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: introSplashFadeOut 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .intro-floating-card {
         background: linear-gradient(145deg, #1E1E1E 0%, #141414 100%);
         border: 2px solid #EE4D2D;
         border-radius: 22px;
-        padding: 34px 42px;
+        padding: 32px 38px;
         text-align: center;
-        max-width: 580px;
+        max-width: 560px;
         width: 92%;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(238, 77, 45, 0.45);
-        animation: introBoxFloatIn 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(238, 77, 45, 0.42);
+        animation: introBoxFloatIn 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .intro-sprites {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 18px;
+        gap: 16px;
         margin: 18px 0 14px 0;
         flex-wrap: wrap;
     }
 
     .float-slow {
-        animation: floatIdle 3.4s ease-in-out infinite;
+        animation: floatIdle 3.6s ease-in-out infinite;
     }
 
     .float-delayed {
-        animation: floatIdle 3.4s ease-in-out 1.2s infinite;
+        animation: floatIdle 3.6s ease-in-out 1.2s infinite;
     }
 
     .floating-stage {
-        animation: floatCardEntrance 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: floatCardEntrance 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    /* ==========================================================================
+       COMPONENTES ESTRATÉGICOS (SIDEBAR, HERO, DASHBOARD & CARDS)
+       ========================================================================== */
     .sidebar-neon-card {
         background: linear-gradient(145deg, #1E1E1E 0%, #151211 100%);
         border: 1px solid var(--shopee-orange);
         border-radius: 14px;
-        padding: 16px 12px;
-        margin-bottom: 16px;
+        padding: 16px 14px;
+        margin-bottom: 18px;
         text-align: center;
-        animation: floatCardEntrance 0.75s ease-out both, pulseGlow 4s ease-in-out infinite;
+        animation: floatCardEntrance 0.7s ease-out both, pulseGlow 4s ease-in-out infinite;
     }
 
     .shopee-brand-row {
@@ -301,11 +323,11 @@ st.markdown("""
         align-items: center;
         justify-content: center;
         gap: 8px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
     }
 
     .shopee-brand-text {
-        font-size: 1.25rem;
+        font-size: 1.22rem;
         font-weight: 800;
         color: #EE4D2D !important;
         letter-spacing: -0.3px;
@@ -314,67 +336,130 @@ st.markdown("""
     .sidebar-title {
         color: #FFFFFF !important;
         font-weight: 800;
-        font-size: 0.98rem;
+        font-size: 0.96rem;
         letter-spacing: 0.4px;
     }
 
     .sidebar-badge-prod {
         background: linear-gradient(90deg, #00C853 0%, #00E676 100%);
         color: #121212 !important;
-        font-size: 0.70rem;
+        font-size: 0.68rem;
         font-weight: 800;
         padding: 3px 10px;
         border-radius: 6px;
         display: inline-block;
         margin-top: 6px;
-        box-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
     }
 
-    .shopito-showcase {
-        background: #1A1A1A;
-        border: 1px solid #2E2E2E;
-        border-radius: 12px;
-        padding: 12px;
-        margin-top: 14px;
-        text-align: center;
-        animation: floatCardEntrance 0.95s ease-out both;
+    .hero-banner-card {
+        background: linear-gradient(135deg, #1B1817 0%, #161616 65%, #1F1412 100%);
+        border: 1px solid #2E2826;
+        border-bottom: 2px solid #EE4D2D;
+        border-radius: 16px;
+        padding: 20px 24px;
+        margin-bottom: 18px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
 
-    .shopito-caption {
-        font-size: 0.74rem;
-        color: #BBBBBB !important;
-        margin-top: 8px;
+    .hero-visual-box {
+        background: #141414;
+        border: 1px solid #2D2D2D;
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .hero-visual-caption {
+        font-size: 0.72rem;
+        color: #CCCCCC !important;
         font-weight: 600;
+        line-height: 1.25;
+        text-align: left;
+    }
+
+    .dashboard-spotlight-card {
+        background: linear-gradient(135deg, #1A1716 0%, #151515 100%);
+        border: 1px solid #2F2A28;
+        border-left: 4px solid #EE4D2D;
+        border-radius: 14px;
+        padding: 14px 18px;
+        margin: 14px 0 18px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        animation: floatCardEntrance 0.75s ease-out both;
+    }
+
+    .spotlight-text-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1 1 320px;
+    }
+
+    .spotlight-title {
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: #FFFFFF !important;
+        margin: 0;
+    }
+
+    .spotlight-sub {
+        font-size: 0.80rem;
+        color: #B5B5B5 !important;
+        margin: 2px 0 0 0;
+    }
+
+    .spotlight-media-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .spotlight-badge-pill {
+        background: #121212;
+        border: 1px solid #383838;
+        border-radius: 12px;
+        padding: 6px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
     .metric-card-gerencial {
         background: #1E1E1E;
         border: 1px solid #2D2D2D;
-        border-radius: 12px;
-        padding: 14px 16px;
+        border-radius: 14px;
+        padding: 16px 14px;
         text-align: center;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.32);
         transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-        animation: floatCardEntrance 0.7s ease-out both, floatIdle 4.2s ease-in-out infinite;
+        animation: floatCardEntrance 0.7s ease-out both, floatIdle 4.4s ease-in-out infinite;
     }
     .metric-card-gerencial:hover {
         border-color: var(--shopee-orange);
         transform: translateY(-6px) !important;
-        box-shadow: 0 10px 22px rgba(238, 77, 45, 0.25);
+        box-shadow: 0 12px 24px rgba(238, 77, 45, 0.24);
     }
 
     .metric-num {
-        font-size: 1.65rem;
+        font-size: 1.62rem;
         font-weight: 800;
-        margin-top: 4px;
+        margin-top: 6px;
     }
 
     .section-banner {
-        background: linear-gradient(90deg, rgba(238,77,45,0.16) 0%, rgba(30,30,30,0.92) 70%);
+        background: linear-gradient(90deg, rgba(238,77,45,0.16) 0%, rgba(30,30,30,0.92) 75%);
         border-left: 4px solid #EE4D2D;
-        border-radius: 8px;
-        padding: 10px 14px;
-        margin: 16px 0 12px 0;
+        border-radius: 10px;
+        padding: 11px 16px;
+        margin: 22px 0 14px 0;
         font-weight: 700;
         font-size: 1.02rem;
     }
@@ -382,10 +467,20 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 SHOPEE_BAG_SVG = (
-    '<svg width="28" height="30" viewBox="0 0 28 30" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<svg width="26" height="28" viewBox="0 0 28 30" fill="none" xmlns="http://www.w3.org/2000/svg">'
     '<path d="M8.5 7.5C8.5 4.46243 10.9624 2 14 2C17.0376 2 19.5 4.46243 19.5 7.5" stroke="#EE4D2D" stroke-width="2.4" stroke-linecap="round"/>'
     '<path d="M3 8.5C3 7.94772 3.44772 7.5 4 7.5H24C24.5523 7.5 25 7.94772 25 8.5L23.6 25.8C23.52 26.8 22.68 27.57 21.68 27.57H6.32C5.32 27.57 4.48 26.8 4.4 25.8L3 8.5Z" fill="#EE4D2D"/>'
     '<path d="M16.8 13.6C16.8 12.2 15.6 11.4 14.1 11.4C12.5 11.4 11.3 12.3 11.3 13.7C11.3 15.1 12.6 15.8 14.2 16.4C15.9 17.0 17.2 17.9 17.2 19.8C17.2 21.7 15.6 22.9 13.7 22.9C11.7 22.9 10.3 21.8 10.1 20.1" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>'
+    '</svg>'
+)
+
+SHOPEE_CART_SVG = (
+    '<svg width="30" height="28" viewBox="0 0 32 28" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<path d="M2.5 3.5H6.8L10.4 17.5H24.2L28.2 7.5H8.2" stroke="#EE4D2D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<path d="M10.4 17.5L9.2 21H25.2" stroke="#FF7043" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="12.2" cy="24.5" r="2.1" fill="#EE4D2D"/>'
+    '<circle cx="22.8" cy="24.5" r="2.1" fill="#EE4D2D"/>'
+    '<path d="M16.5 10.2L19.5 12.2L16.5 14.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
     '</svg>'
 )
 
@@ -398,30 +493,30 @@ if "intro_exibida" not in st.session_state:
     if img_formula1:
         intro_media_tags += (
             f'<img src="{img_formula1}" class="float-slow" '
-            f'style="max-height: 112px; border-radius: 12px; border: 2px solid #EE4D2D; background: #121212; padding: 4px;">'
+            f'style="max-height: 108px; border-radius: 12px; border: 2px solid #EE4D2D; background: #121212; padding: 4px;">'
         )
     if img_shopito_confuso:
         intro_media_tags += (
             f'<img src="{img_shopito_confuso}" class="float-delayed" '
-            f'style="max-height: 112px; border-radius: 12px; border: 1px solid #3A3A3A; background: #121212; padding: 4px;">'
+            f'style="max-height: 108px; border-radius: 12px; border: 1px solid #3A3A3A; background: #121212; padding: 4px;">'
         )
     if gif_entregador:
         intro_media_tags += (
             f'<img src="{gif_entregador}" class="float-slow" '
-            f'style="max-height: 112px; border-radius: 12px; border: 1.5px solid #EE4D2D; background: #121212; padding: 4px;">'
+            f'style="max-height: 108px; border-radius: 12px; border: 1.5px solid #EE4D2D; background: #121212; padding: 4px;">'
         )
     intro_html = (
         '<div class="intro-floating-overlay">'
         '<div class="intro-floating-card">'
-        f'<div class="shopee-brand-row">{SHOPEE_BAG_SVG}<span class="shopee-brand-text">Shopee Logistics</span></div>'
-        '<div style="font-size: 1.35rem; font-weight: 800; color: #FFFFFF !important; margin-top: 6px;">'
+        f'<div class="shopee-brand-row">{SHOPEE_BAG_SVG}{SHOPEE_CART_SVG}<span class="shopee-brand-text">Shopee Logistics</span></div>'
+        '<div style="font-size: 1.32rem; font-weight: 800; color: #FFFFFF !important; margin-top: 6px;">'
         'CONFRONTO DE <span style="color: #EE4D2D !important;">ROTAS &amp; FROTA</span>'
         '</div>'
-        '<div style="font-size: 0.86rem; color: #CCCCCC !important; margin-top: 6px;">'
-        'Acelerando a análise de capacidade, gargalos e frota...'
+        '<div style="font-size: 0.85rem; color: #CCCCCC !important; margin-top: 6px;">'
+        'Organizando capacidade, gargalos e disponibilidade operacional...'
         '</div>'
         f'<div class="intro-sprites">{intro_media_tags}</div>'
-        '<div class="sidebar-badge-prod">INICIANDO PAINEL FLUTUANTE</div>'
+        '<div class="sidebar-badge-prod">CARREGANDO PAINEL</div>'
         '</div>'
         '</div>'
     )
@@ -621,12 +716,12 @@ def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, f
     return buf.getvalue()
 
 # ==============================================================================
-# BARRA LATERAL: BRANDING, IMAGENS, GIF & PARÂMETROS
+# BARRA LATERAL: BRANDING LIMPO & PARÂMETROS DE CRUZAMENTO
 # ==============================================================================
 with st.sidebar:
     f1_sidebar_html = (
         f'<img src="{img_formula1}" class="float-slow" '
-        f'style="max-width: 138px; border-radius: 12px; border: 1px solid #EE4D2D; background: #121212; padding: 4px; margin: 4px auto 8px auto; display: block;">'
+        f'style="max-width: 122px; border-radius: 12px; border: 1px solid #EE4D2D; background: #121212; padding: 4px; margin: 6px auto 8px auto; display: block;">'
         if img_formula1 else ''
     )
     sidebar_card_html = (
@@ -661,62 +756,46 @@ with st.sidebar:
         col_modal_plan = st.text_input("Veículo Planejado", value="Planned Vehicle Type")
         col_data_atrib = st.text_input("Data de Entrega", value="Delivery Date")
 
-    if gif_entregador:
-        gif_sidebar_html = (
-            '<div class="shopito-showcase">'
-            f'<img src="{gif_entregador}" class="float-delayed" style="max-width: 145px; border-radius: 10px; border: 1.5px solid #EE4D2D; background: #121212;">'
-            '<div class="shopito-caption">Entregador &amp; Frota em Ação</div>'
-            '</div>'
-        )
-        st.markdown(gif_sidebar_html, unsafe_allow_html=True)
-
 # ==============================================================================
-# CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS (PALCO FLUTUANTE)
+# CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS (ESPAÇAMENTO ORGANIZADO)
 # ==============================================================================
 st.markdown('<div class="floating-stage">', unsafe_allow_html=True)
 
-col_titulo, col_masc = st.columns([6, 2.0])
-with col_titulo:
-    header_html = (
-        '<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 22px;">'
-        '<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">'
-        f'{SHOPEE_BAG_SVG}'
-        '<span style="font-size: 0.9rem; font-weight: 700; color: #EE4D2D !important; letter-spacing: 0.6px;">SHOPEE LOGISTICS • VISÃO GERENCIAL</span>'
-        '</div>'
-        '<h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px;">'
-        'CONFRONTO DE <span style="color: #EE4D2D;">ROTAS vs. DISPONIBILIDADE</span>'
-        '</h1>'
-        '<p style="margin: 6px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">'
-        'Diagnóstico executivo de capacidade, gargalos por região/modal e exportação em PDF para gestão'
-        '</p>'
-        '</div>'
+hero_visual_items = ""
+if img_shopito_confuso:
+    hero_visual_items += (
+        f'<img src="{img_shopito_confuso}" class="float-delayed" title="Diagnóstico de capacidade e gargalos" '
+        f'style="max-height: 68px; border-radius: 10px; border: 1px solid #383838; background: #121212; padding: 3px;">'
     )
-    st.markdown(header_html, unsafe_allow_html=True)
+hero_visual_items += (
+    f'<div class="hero-visual-caption">'
+    f'<div style="display:flex; align-items:center; gap:5px; color:#EE4D2D !important; font-weight:800; margin-bottom:2px;">{SHOPEE_CART_SVG}<span>FLUXO DE CARGA</span></div>'
+    f'<div>Rotas vs. Frota</div>'
+    f'</div>'
+)
 
-with col_masc:
-    masc_html = ""
-    if img_formula1:
-        masc_html += (
-            f'<img src="{img_formula1}" class="float-slow" title="Acelerando na análise de frota..." '
-            f'style="max-height: 76px; border-radius: 10px; border: 1.5px solid #EE4D2D; padding: 2px; background: #121212;">'
-        )
-    if img_shopito_confuso:
-        masc_html += (
-            f'<img src="{img_shopito_confuso}" class="float-delayed" title="Mapeando gargalos de rota..." '
-            f'style="max-height: 76px; border-radius: 10px; border: 1px solid #3A3A3A; padding: 2px; background: #121212;">'
-        )
-    if gif_entregador:
-        masc_html += (
-            f'<img src="{gif_entregador}" class="float-slow" title="Operação de entregas" '
-            f'style="max-height: 76px; border-radius: 10px; border: 1.5px solid #EE4D2D; padding: 2px; background: #121212;">'
-        )
-    if masc_html:
-        st.markdown(
-            f'<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 12px;">{masc_html}</div>',
-            unsafe_allow_html=True
-        )
+hero_html = (
+    '<div class="hero-banner-card">'
+    '<div style="display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;">'
+    '<div style="flex: 1 1 420px;">'
+    '<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">'
+    f'{SHOPEE_BAG_SVG}'
+    '<span style="font-size: 0.85rem; font-weight: 700; color: #EE4D2D !important; letter-spacing: 0.6px;">SHOPEE LOGISTICS • VISÃO GERENCIAL</span>'
+    '</div>'
+    '<h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px; font-size: 2.05rem; line-height: 1.15;">'
+    'CONFRONTO DE <span style="color: #EE4D2D;">ROTAS vs. DISPONIBILIDADE</span>'
+    '</h1>'
+    '<p style="margin: 8px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">'
+    'Diagnóstico executivo de capacidade, gargalos por região/modal e exportação em PDF para gestão'
+    '</p>'
+    '</div>'
+    f'<div class="hero-visual-box">{hero_visual_items}</div>'
+    '</div>'
+    '</div>'
+)
+st.markdown(hero_html, unsafe_allow_html=True)
 
-col1, col2 = st.columns(2)
+col1, col2 = st.columns(2, gap="large")
 with col1:
     arq_atrib = st.file_uploader("1️⃣ Pasta ZIP — Atribuição de Entrega (br_assignment_task.zip)", type=["zip"])
 with col2:
@@ -728,7 +807,7 @@ st.markdown('</div>', unsafe_allow_html=True)
 # PROCESSAMENTO ANALÍTICO VIA DUCKDB
 # ==============================================================================
 if arq_atrib and arq_disp:
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
     if st.button("🚀 EXECUTAR CONFRONTO GERENCIAL", type="primary", use_container_width=True):
         with st.spinner("Extraindo bases, padronizando modais e calculando gargalos via DuckDB..."):
             try:
@@ -887,16 +966,15 @@ if arq_atrib and arq_disp:
                 st.error(f"❌ Erro ao processar os arquivos. Detalhe técnico: {e}")
 
 # ==============================================================================
-# DASHBOARD GERENCIAL MACRO & EXPORTAÇÃO EM PDF
+# DASHBOARD GERENCIAL MACRO, GIF + CARRINHO & EXPORTAÇÃO EM PDF
 # ==============================================================================
 if "df_confronto" in st.session_state:
     df_res = st.session_state["df_confronto"]
     visao_atual = st.session_state.get("visao_cruzamento", visao_cruzamento)
 
-    st.markdown("---")
     st.markdown('<div class="section-banner">🎯 Filtros Executivos &amp; Exportação para Gestão</div>', unsafe_allow_html=True)
 
-    f1, f2, f3, f4 = st.columns([2, 2, 2, 2])
+    f1, f2, f3, f4 = st.columns([2, 2, 2, 2], gap="medium")
     with f1:
         clusters_disponiveis = ["TODOS"] + sorted(df_res["Cluster"].dropna().unique().tolist())
         filtro_cluster = st.selectbox("Região / Cluster", clusters_disponiveis)
@@ -942,12 +1020,38 @@ if "df_confronto" in st.session_state:
             use_container_width=True
         )
 
-    # 5 KPIs Executivos
-    k1, k2, k3, k4, k5 = st.columns(5)
+    # Faixa Estratégica do Dashboard: Carrinho + GIF do Entregador
+    gif_spotlight_html = (
+        f'<img src="{gif_entregador}" class="float-delayed" title="Entregador &amp; Operação em campo" '
+        f'style="max-height: 62px; border-radius: 10px; border: 1.5px solid #EE4D2D; background: #121212; padding: 2px;">'
+        if gif_entregador else ''
+    )
+    spotlight_html = (
+        '<div class="dashboard-spotlight-card">'
+        '<div class="spotlight-text-group">'
+        f'<div class="spotlight-badge-pill">{SHOPEE_CART_SVG}</div>'
+        '<div>'
+        '<div class="spotlight-title">Pulso Operacional de Rotas &amp; Frota</div>'
+        '<div class="spotlight-sub">Acompanhamento consolidado de demanda de entregas, cobertura de frota e pontos de atenção</div>'
+        '</div>'
+        '</div>'
+        '<div class="spotlight-media-group">'
+        f'{gif_spotlight_html}'
+        '<div class="spotlight-badge-pill">'
+        f'{SHOPEE_BAG_SVG}'
+        '<span style="font-size: 0.76rem; font-weight: 700; color: #EEEEEE !important;">OPERAÇÃO ATIVA</span>'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
+    st.markdown(spotlight_html, unsafe_allow_html=True)
+
+    # 5 KPIs Executivos com espaçamento limpo
+    k1, k2, k3, k4, k5 = st.columns(5, gap="medium")
     with k1:
         st.markdown(
             '<div class="metric-card-gerencial">'
-            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">ROTAS NO PERÍODO</div>'
+            '<div style="font-size: 0.74rem; color: #AAAAAA !important; font-weight: 700;">ROTAS NO PERÍODO</div>'
             f'<div class="metric-num" style="color: #EE4D2D !important;">{total_rotas:,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
@@ -955,7 +1059,7 @@ if "df_confronto" in st.session_state:
     with k2:
         st.markdown(
             '<div class="metric-card-gerencial" style="animation-delay: 0.1s;">'
-            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">OFERTA DE FROTA</div>'
+            '<div style="font-size: 0.74rem; color: #AAAAAA !important; font-weight: 700;">OFERTA DE FROTA</div>'
             f'<div class="metric-num" style="color: #00E676 !important;">{total_oferta:,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
@@ -963,7 +1067,7 @@ if "df_confronto" in st.session_state:
     with k3:
         st.markdown(
             '<div class="metric-card-gerencial" style="animation-delay: 0.2s;">'
-            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">SALDO LÍQUIDO</div>'
+            '<div style="font-size: 0.74rem; color: #AAAAAA !important; font-weight: 700;">SALDO LÍQUIDO</div>'
             f'<div class="metric-num" style="color: {cor_saldo} !important;">{saldo_geral:+,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
@@ -971,7 +1075,7 @@ if "df_confronto" in st.session_state:
     with k4:
         st.markdown(
             '<div class="metric-card-gerencial" style="animation-delay: 0.3s;">'
-            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">ROTAS EM GARGALO</div>'
+            '<div style="font-size: 0.74rem; color: #AAAAAA !important; font-weight: 700;">ROTAS EM GARGALO</div>'
             f'<div class="metric-num" style="color: {cor_deficit} !important;">{total_deficit:,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
@@ -979,7 +1083,7 @@ if "df_confronto" in st.session_state:
     with k5:
         st.markdown(
             '<div class="metric-card-gerencial" style="animation-delay: 0.4s;">'
-            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">REGIÕES C/ GARGALO</div>'
+            '<div style="font-size: 0.74rem; color: #AAAAAA !important; font-weight: 700;">REGIÕES C/ GARGALO</div>'
             f'<div class="metric-num" style="color: #FFB74D !important;">{regioes_gargalo} ({cobertura_macro:.0f}%)</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
@@ -988,7 +1092,7 @@ if "df_confronto" in st.session_state:
     # Visão Macro de Gargalos
     st.markdown('<div class="section-banner">🚨 Diagnóstico de Gargalos — Regiões &amp; Modais com Menor Disponibilidade que Rotas</div>', unsafe_allow_html=True)
 
-    g_col1, g_col2 = st.columns([1.25, 1.35])
+    g_col1, g_col2 = st.columns([1.25, 1.35], gap="large")
     with g_col1:
         if not gargalos_df.empty:
             fig_bar, ax_bar = plt.subplots(figsize=(6.5, 4.2))
@@ -1028,6 +1132,7 @@ if "df_confronto" in st.session_state:
     st.dataframe(df_filtrado, use_container_width=True, hide_index=True)
 
     # Exportação complementar em Excel
+    st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
     excel_path = os.path.join(tempfile.gettempdir(), "confronto_gerencial_rotas_vs_frota.xlsx")
     df_filtrado.to_excel(excel_path, index=False)
     with open(excel_path, "rb") as f:
