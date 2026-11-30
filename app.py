@@ -3,9 +3,13 @@ import zipfile
 import os
 import tempfile
 import base64
+import io
 from pathlib import Path
 import duckdb
 import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_pdf import PdfPages
 
 # Configuração da página
 st.set_page_config(
@@ -120,15 +124,15 @@ st.markdown("""
             transform: translateY(0px) rotate(0deg);
         }
         50% {
-            transform: translateY(-8px) rotate(0.8deg);
+            transform: translateY(-7px) rotate(0.6deg);
         }
     }
 
     @keyframes floatCardEntrance {
         0% {
             opacity: 0;
-            transform: translateY(28px) scale(0.96);
-            filter: blur(4px);
+            transform: translateY(26px) scale(0.97);
+            filter: blur(3px);
         }
         100% {
             opacity: 1;
@@ -159,7 +163,7 @@ st.markdown("""
     @keyframes introBoxFloatIn {
         0% {
             opacity: 0;
-            transform: translateY(36px) scale(0.92);
+            transform: translateY(34px) scale(0.93);
         }
         20% {
             opacity: 1;
@@ -171,7 +175,7 @@ st.markdown("""
         }
         100% {
             opacity: 0;
-            transform: translateY(-24px) scale(0.97);
+            transform: translateY(-22px) scale(0.97);
         }
     }
 
@@ -180,7 +184,7 @@ st.markdown("""
             box-shadow: 0 0 14px rgba(238, 77, 45, 0.30);
         }
         50% {
-            box-shadow: 0 0 26px rgba(255, 87, 34, 0.60);
+            box-shadow: 0 0 26px rgba(255, 87, 34, 0.58);
         }
     }
 
@@ -292,7 +296,7 @@ st.markdown("""
         background: #1E1E1E;
         border: 1px solid #2D2D2D;
         border-radius: 12px;
-        padding: 14px 18px;
+        padding: 14px 16px;
         text-align: center;
         box-shadow: 0 4px 12px rgba(0,0,0,0.3);
         transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
@@ -305,9 +309,19 @@ st.markdown("""
     }
 
     .metric-num {
-        font-size: 1.8rem;
+        font-size: 1.65rem;
         font-weight: 800;
         margin-top: 4px;
+    }
+
+    .section-banner {
+        background: linear-gradient(90deg, rgba(238,77,45,0.16) 0%, rgba(30,30,30,0.92) 70%);
+        border-left: 4px solid #EE4D2D;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin: 16px 0 12px 0;
+        font-weight: 700;
+        font-size: 1.02rem;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -416,11 +430,170 @@ def processar_disponibilidade_xlsx(caminho_xlsx):
     df_exploded = df_validos.explode('Cluster_Item')
     
     df_exploded['cluster'] = df_exploded['Cluster_Item'].str.strip().str.upper()
-    df_exploded['modal'] = df_exploded['Vehicle Type'].astype(str).str.strip().str.upper()
+    modal_series = df_exploded['Vehicle Type'].astype(str).str.strip().str.upper()
+    df_exploded['modal'] = np.where(
+        modal_series.isin(['', 'NAN', 'NONE', 'NÃO INFORMADO', 'NAO INFORMADO']),
+        'Motorista Sinergia',
+        modal_series
+    )
     df_exploded['data_ref'] = pd.to_datetime(df_exploded['Data_Ref']).dt.strftime('%Y-%m-%d')
     
     df_exploded = df_exploded[df_exploded['cluster'] != '']
     return df_exploded[['Driver ID', 'data_ref', 'cluster', 'modal']]
+
+# ==============================================================================
+# GERADOR DE RELATÓRIO GERENCIAL EM PDF (PAISAGEM / EXECUTIVO)
+# ==============================================================================
+def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, filtro_modal, filtro_status):
+    buf = io.BytesIO()
+    total_rotas = int(df_filtrado["Qtd_Rotas"].sum())
+    col_oferta = "Motoristas_Disponiveis" if "Motoristas_Disponiveis" in df_filtrado.columns else "Diarias_Disponiveis_Periodo"
+    total_oferta = int(df_filtrado[col_oferta].sum())
+    saldo_geral = total_oferta - total_rotas
+
+    gargalos_df = df_filtrado[df_filtrado["Deficit_Rotas"] > 0].sort_values("Deficit_Rotas", ascending=False)
+    total_deficit = int(gargalos_df["Deficit_Rotas"].sum()) if not gargalos_df.empty else 0
+    regioes_gargalo = int(gargalos_df["Cluster"].nunique()) if not gargalos_df.empty else 0
+    cobertura_pct = (min(100.0, (total_oferta / total_rotas) * 100.0)) if total_rotas > 0 else 100.0
+
+    with PdfPages(buf) as pdf:
+        # Página 1: Resumo Executivo + Ranking de Gargalos
+        fig = plt.figure(figsize=(11.69, 8.27))
+        fig.patch.set_facecolor("#121212")
+
+        ax_header = fig.add_axes([0.04, 0.84, 0.92, 0.12])
+        ax_header.set_facecolor("#1A1A1A")
+        ax_header.set_xticks([])
+        ax_header.set_yticks([])
+        for sp in ax_header.spines.values():
+            sp.set_edgecolor("#EE4D2D")
+            sp.set_linewidth(1.5)
+        ax_header.text(0.02, 0.62, "SHOPEE LOGISTICS — RELATÓRIO GERENCIAL DE CAPACIDADE (ROTAS VS. FROTA)",
+                       color="#FFFFFF", fontsize=14, fontweight="bold", va="center")
+        ax_header.text(0.02, 0.24, f"Granularidade: {visao_cruzamento}  |  Filtros: Cluster={filtro_cluster}, Modal={filtro_modal}, Status={filtro_status}",
+                       color="#BBBBBB", fontsize=9.5, va="center")
+
+        kpis = [
+            ("ROTAS NO PERÍODO", f"{total_rotas:,}".replace(",", "."), "#EE4D2D"),
+            ("OFERTA DE FROTA", f"{total_oferta:,}".replace(",", "."), "#00E676"),
+            ("SALDO LÍQUIDO", f"{saldo_geral:+,}".replace(",", "."), "#00E676" if saldo_geral >= 0 else "#FF5252"),
+            ("ROTAS EM GARGALO", f"{total_deficit:,}".replace(",", "."), "#FF5252" if total_deficit > 0 else "#00E676"),
+            ("REGIÕES C/ GARGALO", f"{regioes_gargalo} ({cobertura_pct:.0f}%)", "#FFB74D"),
+        ]
+        card_w = 0.172
+        gap_w = 0.015
+        for idx, (label, val, cor) in enumerate(kpis):
+            x0 = 0.04 + idx * (card_w + gap_w)
+            ax_k = fig.add_axes([x0, 0.67, card_w, 0.14])
+            ax_k.set_facecolor("#1E1E1E")
+            ax_k.set_xticks([])
+            ax_k.set_yticks([])
+            for sp in ax_k.spines.values():
+                sp.set_edgecolor("#333333")
+            ax_k.text(0.5, 0.68, label, color="#AAAAAA", fontsize=8, fontweight="bold", ha="center", va="center")
+            ax_k.text(0.5, 0.30, val, color=cor, fontsize=14.5, fontweight="bold", ha="center", va="center")
+
+        # Gráfico de gargalos por Região (Cluster) + Modal
+        ax_chart = fig.add_axes([0.05, 0.12, 0.44, 0.50])
+        ax_chart.set_facecolor("#1A1A1A")
+        if not gargalos_df.empty:
+            top_g = gargalos_df.head(10).copy()
+            top_g["Label"] = top_g["Cluster"].astype(str) + " (" + top_g["Modal"].astype(str) + ")"
+            top_g = top_g.iloc[::-1]
+            ax_chart.barh(top_g["Label"], top_g["Deficit_Rotas"], color="#EE4D2D", height=0.62)
+            ax_chart.set_title("Top Gargalos — Rotas Sem Cobertura de Frota", color="#FFFFFF", fontsize=10.5, fontweight="bold", pad=10)
+            ax_chart.set_xlabel("Déficit de Rotas", color="#CCCCCC", fontsize=9)
+            ax_chart.tick_params(colors="#DDDDDD", labelsize=8)
+            for spine in ["top", "right"]:
+                ax_chart.spines[spine].set_visible(False)
+            for spine in ["bottom", "left"]:
+                ax_chart.spines[spine].set_color("#444444")
+        else:
+            ax_chart.text(0.5, 0.5, "Sem gargalos críticos no recorte selecionado.",
+                          color="#00E676", fontsize=11, fontweight="bold", ha="center", va="center")
+            ax_chart.set_xticks([])
+            ax_chart.set_yticks([])
+
+        # Tabela de gargalos prioritários à direita
+        ax_tbl = fig.add_axes([0.52, 0.12, 0.44, 0.50])
+        ax_tbl.set_facecolor("#1A1A1A")
+        ax_tbl.axis("off")
+        ax_tbl.text(0.0, 0.98, "Ranking de Gargalos por Região e Modal", color="#FFFFFF", fontsize=10.5, fontweight="bold", va="top")
+
+        if not gargalos_df.empty:
+            cols_show = ["Cluster", "Modal", "Qtd_Rotas", col_oferta, "Deficit_Rotas"]
+            tbl_data = gargalos_df[cols_show].head(12).copy()
+            tbl_data.columns = ["Cluster", "Modal", "Rotas", "Oferta", "Déficit"]
+            rows_vals = tbl_data.astype(str).values.tolist()
+            table = ax_tbl.table(
+                cellText=rows_vals,
+                colLabels=tbl_data.columns.tolist(),
+                loc="upper left",
+                bbox=[0.0, 0.04, 1.0, 0.88],
+                cellLoc="center"
+            )
+            table.auto_set_font_size(False)
+            table.set_fontsize(7.8)
+            for (r, c), cell in table.get_celld().items():
+                cell.set_edgecolor("#2F2F2F")
+                if r == 0:
+                    cell.set_facecolor("#EE4D2D")
+                    cell.set_text_props(color="#FFFFFF", fontweight="bold")
+                else:
+                    cell.set_facecolor("#1E1E1E" if r % 2 == 1 else "#171717")
+                    cell.set_text_props(color="#FF8A80" if c == 4 else "#EEEEEE", fontweight="bold" if c == 4 else "normal")
+        else:
+            ax_tbl.text(0.0, 0.82, "Nenhuma região/modal com déficit no filtro atual.", color="#00E676", fontsize=9.5)
+
+        fig.text(0.04, 0.03, "Gerado automaticamente pelo Painel Gerencial de Confronto Logístico • Shopee Logistics",
+                 color="#888888", fontsize=8)
+        pdf.savefig(fig, facecolor=fig.get_facecolor())
+        plt.close(fig)
+
+        # Página 2: Consolidado Geral (Ordenado por Maior Déficit / Menor Saldo)
+        fig2 = plt.figure(figsize=(11.69, 8.27))
+        fig2.patch.set_facecolor("#121212")
+        ax_t2 = fig2.add_axes([0.04, 0.08, 0.92, 0.86])
+        ax_t2.set_facecolor("#121212")
+        ax_t2.axis("off")
+        ax_t2.text(0.0, 0.98, "CONSOLIDADO GERENCIAL — ROTAS VS. DISPONIBILIDADE (PRIORIZADO POR GARGALO)",
+                   color="#FFFFFF", fontsize=12.5, fontweight="bold", va="top")
+
+        base_cols = [c for c in ["Data", "Cluster", "Modal", "Qtd_Rotas", col_oferta, "Saldo_Frota", "Deficit_Rotas", "Cobertura_Pct", "Status"] if c in df_filtrado.columns]
+        consolidado_pdf = df_filtrado.sort_values(["Deficit_Rotas", "Saldo_Frota"], ascending=[False, True])[base_cols].head(26).copy()
+        if "Cobertura_Pct" in consolidado_pdf.columns:
+            consolidado_pdf["Cobertura_Pct"] = consolidado_pdf["Cobertura_Pct"].map(lambda x: f"{x:.1f}%")
+        rename_map = {
+            "Qtd_Rotas": "Rotas",
+            col_oferta: "Oferta",
+            "Saldo_Frota": "Saldo",
+            "Deficit_Rotas": "Déficit",
+            "Cobertura_Pct": "Cobertura"
+        }
+        consolidado_pdf = consolidado_pdf.rename(columns=rename_map)
+        tbl2 = ax_t2.table(
+            cellText=consolidado_pdf.astype(str).values.tolist(),
+            colLabels=consolidado_pdf.columns.tolist(),
+            loc="upper left",
+            bbox=[0.0, 0.02, 1.0, 0.90],
+            cellLoc="center"
+        )
+        tbl2.auto_set_font_size(False)
+        tbl2.set_fontsize(7.5)
+        for (r, c), cell in tbl2.get_celld().items():
+            cell.set_edgecolor("#2C2C2C")
+            if r == 0:
+                cell.set_facecolor("#EE4D2D")
+                cell.set_text_props(color="#FFFFFF", fontweight="bold")
+            else:
+                cell.set_facecolor("#1E1E1E" if r % 2 == 1 else "#161616")
+                cell.set_text_props(color="#EEEEEE")
+
+        pdf.savefig(fig2, facecolor=fig2.get_facecolor())
+        plt.close(fig2)
+
+    buf.seek(0)
+    return buf.getvalue()
 
 # ==============================================================================
 # BARRA LATERAL: BRANDING & PARÂMETROS
@@ -436,7 +609,7 @@ with st.sidebar:
         f'<div class="shopee-brand-row">{SHOPEE_BAG_SVG}<span class="shopee-brand-text">Shopee</span></div>'
         f'{confuso_html}'
         '<div class="sidebar-title">CONFRONTO LOGÍSTICO</div>'
-        '<div class="sidebar-badge-prod">MOTOR DUCKDB ATIVO</div>'
+        '<div class="sidebar-badge-prod">VISÃO GERENCIAL ATIVA</div>'
         '</div>'
     )
     st.markdown(sidebar_card_html, unsafe_allow_html=True)
@@ -452,7 +625,7 @@ with st.sidebar:
         "Modal na Atribuição",
         options=["Veículo Executado (fallback Planejado)", "Apenas Veículo Planejado"],
         index=0,
-        help="Usa 'Vehicle Type' e, se estiver vazio, assume 'Planned Vehicle Type'."
+        help="Usa 'Vehicle Type' e, se vazio, 'Planned Vehicle Type'. Sem modal vira 'Motorista Sinergia'."
     )
 
     with st.expander("🔧 Mapeamento Avançado (Colunas)", expanded=False):
@@ -480,16 +653,16 @@ st.markdown('<div class="floating-stage">', unsafe_allow_html=True)
 col_titulo, col_masc = st.columns([6, 1.4])
 with col_titulo:
     header_html = (
-        '<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 24px;">'
+        '<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 22px;">'
         '<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">'
         f'{SHOPEE_BAG_SVG}'
-        '<span style="font-size: 0.9rem; font-weight: 700; color: #EE4D2D !important; letter-spacing: 0.6px;">SHOPEE LOGISTICS • OPERAÇÕES</span>'
+        '<span style="font-size: 0.9rem; font-weight: 700; color: #EE4D2D !important; letter-spacing: 0.6px;">SHOPEE LOGISTICS • VISÃO GERENCIAL</span>'
         '</div>'
         '<h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px;">'
-        'CONFRONTO DE <span style="color: #EE4D2D;">ATRIBUIÇÃO vs. DISPONIBILIDADE</span>'
+        'CONFRONTO DE <span style="color: #EE4D2D;">ROTAS vs. DISPONIBILIDADE</span>'
         '</h1>'
         '<p style="margin: 6px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">'
-        'Análise massiva de rotas expedidas (<code>br_assignment_task</code>) contra a disponibilidade de frota (<code>work_preference</code>)'
+        'Diagnóstico executivo de capacidade, gargalos por região/modal e exportação em PDF para gestão'
         '</p>'
         '</div>'
     )
@@ -499,13 +672,13 @@ with col_masc:
     masc_html = ""
     if img_shopito_confuso:
         masc_html += (
-            f'<img src="{img_shopito_confuso}" class="float-slow" title="Analisando bases..." '
-            f'style="max-height: 70px; border-radius: 8px; border: 1px solid #2E2E2E; padding: 2px; background: #FFFFFF;">'
+            f'<img src="{img_shopito_confuso}" class="float-slow" title="Analisando gargalos..." '
+            f'style="max-height: 68px; border-radius: 8px; border: 1px solid #2E2E2E; padding: 2px; background: #FFFFFF;">'
         )
     if img_shopito_entregador:
         masc_html += (
             f'<img src="{img_shopito_entregador}" class="float-delayed" title="Disponibilidade de frota" '
-            f'style="max-height: 70px; border-radius: 8px; border: 1px solid #EE4D2D; padding: 2px; background: #1A1A1A;">'
+            f'style="max-height: 68px; border-radius: 8px; border: 1px solid #EE4D2D; padding: 2px; background: #1A1A1A;">'
         )
     if masc_html:
         st.markdown(
@@ -526,8 +699,8 @@ st.markdown('</div>', unsafe_allow_html=True)
 # ==============================================================================
 if arq_atrib and arq_disp:
     st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("🚀 EXECUTAR CONFRONTO DE BASES", type="primary", use_container_width=True):
-        with st.spinner("Extraindo CSVs gigantes, normalizando modais e cruzando bases via DuckDB..."):
+    if st.button("🚀 EXECUTAR CONFRONTO GERENCIAL", type="primary", use_container_width=True):
+        with st.spinner("Extraindo bases, padronizando modais e calculando gargalos via DuckDB..."):
             try:
                 with tempfile.TemporaryDirectory() as tmpdir:
                     dir_atrib = os.path.join(tmpdir, "atrib")
@@ -554,11 +727,17 @@ if arq_atrib and arq_disp:
                     con.register("tbl_disponibilidade", df_disp_tratado)
 
                     if regra_modal == "Veículo Executado (fallback Planejado)":
-                        expr_modal_bruto = f"""COALESCE(NULLIF(TRIM(CAST("{col_modal_atrib}" AS VARCHAR)), ''), TRIM(CAST("{col_modal_plan}" AS VARCHAR)), 'NÃO INFORMADO')"""
+                        expr_modal_bruto = f"""COALESCE(NULLIF(TRIM(CAST("{col_modal_atrib}" AS VARCHAR)), ''), TRIM(CAST("{col_modal_plan}" AS VARCHAR)), 'Motorista Sinergia')"""
                     else:
-                        expr_modal_bruto = f"""COALESCE(NULLIF(TRIM(CAST("{col_modal_plan}" AS VARCHAR)), ''), 'NÃO INFORMADO')"""
+                        expr_modal_bruto = f"""COALESCE(NULLIF(TRIM(CAST("{col_modal_plan}" AS VARCHAR)), ''), 'Motorista Sinergia')"""
 
-                    expr_modal_limpo = f"""REPLACE(REPLACE(UPPER({expr_modal_bruto}), 'ZOF-', ''), '-AR', '')"""
+                    expr_modal_limpo = f"""
+                        CASE 
+                            WHEN UPPER(TRIM(REPLACE(REPLACE({expr_modal_bruto}, 'ZOF-', ''), '-AR', ''))) IN ('', 'NAN', 'NONE', 'NÃO INFORMADO', 'NAO INFORMADO', 'MOTORISTA SINERGIA')
+                            THEN 'Motorista Sinergia'
+                            ELSE UPPER(TRIM(REPLACE(REPLACE({expr_modal_bruto}, 'ZOF-', ''), '-AR', '')))
+                        END
+                    """
 
                     expr_data_iso = f"""
                         COALESCE(
@@ -583,8 +762,7 @@ if arq_atrib and arq_disp:
                                 data_ref,
                                 cluster,
                                 modal,
-                                COUNT(DISTINCT task_id) AS qtd_rotas,
-                                COUNT(*) AS qtd_pacotes
+                                COUNT(DISTINCT task_id) AS qtd_rotas
                             FROM base_limpa
                             GROUP BY 1, 2, 3
                         ),
@@ -602,18 +780,22 @@ if arq_atrib and arq_disp:
                             COALESCE(d.cluster, o.cluster) AS Cluster,
                             COALESCE(d.modal, o.modal) AS Modal,
                             COALESCE(d.qtd_rotas, 0) AS Qtd_Rotas,
-                            COALESCE(d.qtd_pacotes, 0) AS Total_Pacotes,
                             COALESCE(o.qtd_motoristas, 0) AS Motoristas_Disponiveis,
                             (COALESCE(o.qtd_motoristas, 0) - COALESCE(d.qtd_rotas, 0)) AS Saldo_Frota,
+                            GREATEST(0, COALESCE(d.qtd_rotas, 0) - COALESCE(o.qtd_motoristas, 0)) AS Deficit_Rotas,
                             CASE 
-                                WHEN COALESCE(o.qtd_motoristas, 0) = 0 THEN 'SEM MOTORISTA'
-                                WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_motoristas, 0) THEN 'DEFICIT'
-                                ELSE 'OK'
+                                WHEN COALESCE(d.qtd_rotas, 0) = 0 THEN 100.0
+                                ELSE ROUND(LEAST(100.0, (COALESCE(o.qtd_motoristas, 0) * 100.0) / COALESCE(d.qtd_rotas, 0)), 1)
+                            END AS Cobertura_Pct,
+                            CASE 
+                                WHEN COALESCE(o.qtd_motoristas, 0) = 0 AND COALESCE(d.qtd_rotas, 0) > 0 THEN 'SEM FROTA'
+                                WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_motoristas, 0) THEN 'GARGALO'
+                                ELSE 'COBERTO'
                             END AS Status
                         FROM demanda_rotas d
                         FULL OUTER JOIN oferta_motoristas o 
                             ON d.data_ref = o.data_ref AND d.cluster = o.cluster AND d.modal = o.modal
-                        ORDER BY Data, Cluster, Modal;
+                        ORDER BY Deficit_Rotas DESC, Saldo_Frota ASC, Data, Cluster, Modal;
                         """
                     else:
                         query = f"""
@@ -629,8 +811,7 @@ if arq_atrib and arq_disp:
                             SELECT 
                                 cluster,
                                 modal,
-                                COUNT(DISTINCT task_id) AS qtd_rotas,
-                                COUNT(*) AS qtd_pacotes
+                                COUNT(DISTINCT task_id) AS qtd_rotas
                             FROM base_limpa
                             GROUP BY 1, 2
                         ),
@@ -647,46 +828,56 @@ if arq_atrib and arq_disp:
                             COALESCE(d.cluster, o.cluster) AS Cluster,
                             COALESCE(d.modal, o.modal) AS Modal,
                             COALESCE(d.qtd_rotas, 0) AS Qtd_Rotas,
-                            COALESCE(d.qtd_pacotes, 0) AS Total_Pacotes,
-                            COALESCE(o.qtd_motoristas_unicos, 0) AS Motoristas_Unicos_Atendem,
+                            COALESCE(o.qtd_motoristas_unicos, 0) AS Motoristas_Unicos,
                             COALESCE(o.qtd_diarias_ofertadas, 0) AS Diarias_Disponiveis_Periodo,
                             (COALESCE(o.qtd_diarias_ofertadas, 0) - COALESCE(d.qtd_rotas, 0)) AS Saldo_Frota,
+                            GREATEST(0, COALESCE(d.qtd_rotas, 0) - COALESCE(o.qtd_diarias_ofertadas, 0)) AS Deficit_Rotas,
                             CASE 
-                                WHEN COALESCE(o.qtd_motoristas_unicos, 0) = 0 THEN 'SEM MOTORISTA'
-                                WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_diarias_ofertadas, 0) THEN 'DEFICIT'
-                                ELSE 'OK'
+                                WHEN COALESCE(d.qtd_rotas, 0) = 0 THEN 100.0
+                                ELSE ROUND(LEAST(100.0, (COALESCE(o.qtd_diarias_ofertadas, 0) * 100.0) / COALESCE(d.qtd_rotas, 0)), 1)
+                            END AS Cobertura_Pct,
+                            CASE 
+                                WHEN COALESCE(o.qtd_diarias_ofertadas, 0) = 0 AND COALESCE(d.qtd_rotas, 0) > 0 THEN 'SEM FROTA'
+                                WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_diarias_ofertadas, 0) THEN 'GARGALO'
+                                ELSE 'COBERTO'
                             END AS Status
                         FROM demanda_rotas d
                         FULL OUTER JOIN oferta_motoristas o 
                             ON d.cluster = o.cluster AND d.modal = o.modal
-                        ORDER BY Cluster, Modal;
+                        ORDER BY Deficit_Rotas DESC, Saldo_Frota ASC, Cluster, Modal;
                         """
 
                     df_resultado = con.execute(query).df()
                     con.close()
 
                 st.session_state["df_confronto"] = df_resultado
+                st.session_state["visao_cruzamento"] = visao_cruzamento
 
             except Exception as e:
                 st.error(f"❌ Erro ao processar os arquivos. Detalhe técnico: {e}")
 
 # ==============================================================================
-# PAINEL GERENCIAL DE RESULTADOS
+# DASHBOARD GERENCIAL MACRO & EXPORTAÇÃO EM PDF
 # ==============================================================================
 if "df_confronto" in st.session_state:
     df_res = st.session_state["df_confronto"]
-    st.markdown("---")
+    visao_atual = st.session_state.get("visao_cruzamento", visao_cruzamento)
 
-    f1, f2, f3 = st.columns(3)
+    st.markdown("---")
+    st.markdown('<div class="section-banner">🎯 Filtros Executivos &amp; Exportação para Gestão</div>', unsafe_allow_html=True)
+
+    f1, f2, f3, f4 = st.columns([2, 2, 2, 2])
     with f1:
         clusters_disponiveis = ["TODOS"] + sorted(df_res["Cluster"].dropna().unique().tolist())
-        filtro_cluster = st.selectbox("Filtrar por Cluster", clusters_disponiveis)
+        filtro_cluster = st.selectbox("Região / Cluster", clusters_disponiveis)
     with f2:
         modais_disponiveis = ["TODOS"] + sorted(df_res["Modal"].dropna().unique().tolist())
-        filtro_modal = st.selectbox("Filtrar por Modal", modais_disponiveis)
+        filtro_modal = st.selectbox("Modal / Veículo", modais_disponiveis)
     with f3:
-        status_disponiveis = ["TODOS", "DEFICIT", "SEM MOTORISTA", "OK"]
-        filtro_status = st.selectbox("Filtrar por Status", status_disponiveis)
+        status_disponiveis = ["TODOS", "GARGALO", "SEM FROTA", "COBERTO"]
+        filtro_status = st.selectbox("Status de Capacidade", status_disponiveis)
+    with f4:
+        st.markdown("<div style='padding-top: 26px;'></div>", unsafe_allow_html=True)
 
     df_filtrado = df_res.copy()
     if filtro_cluster != "TODOS":
@@ -697,57 +888,120 @@ if "df_confronto" in st.session_state:
         df_filtrado = df_filtrado[df_filtrado["Status"] == filtro_status]
 
     total_rotas = int(df_filtrado["Qtd_Rotas"].sum())
-    total_pacotes = int(df_filtrado["Total_Pacotes"].sum())
-    col_mot_kpi = "Motoristas_Disponiveis" if "Motoristas_Disponiveis" in df_filtrado.columns else "Diarias_Disponiveis_Periodo"
-    total_motoristas = int(df_filtrado[col_mot_kpi].sum())
-    saldo_geral = int(df_filtrado["Saldo_Frota"].sum())
-    cor_saldo = "#00E676" if saldo_geral >= 0 else "#FF5252"
+    col_oferta = "Motoristas_Disponiveis" if "Motoristas_Disponiveis" in df_filtrado.columns else "Diarias_Disponiveis_Periodo"
+    total_oferta = int(df_filtrado[col_oferta].sum())
+    saldo_geral = total_oferta - total_rotas
 
-    k1, k2, k3, k4 = st.columns(4)
+    gargalos_df = df_filtrado[df_filtrado["Deficit_Rotas"] > 0].sort_values("Deficit_Rotas", ascending=False)
+    total_deficit = int(gargalos_df["Deficit_Rotas"].sum()) if not gargalos_df.empty else 0
+    regioes_gargalo = int(gargalos_df["Cluster"].nunique()) if not gargalos_df.empty else 0
+    cobertura_macro = min(100.0, (total_oferta / total_rotas) * 100.0) if total_rotas > 0 else 100.0
+    cor_saldo = "#00E676" if saldo_geral >= 0 else "#FF5252"
+    cor_deficit = "#FF5252" if total_deficit > 0 else "#00E676"
+
+    with f4:
+        pdf_bytes = gerar_pdf_gerencial(
+            df_filtrado, df_res, visao_atual, filtro_cluster, filtro_modal, filtro_status
+        )
+        st.download_button(
+            label="📄 EXPORTAR RELATÓRIO PDF (GESTÃO)",
+            data=pdf_bytes,
+            file_name="relatorio_gerencial_rotas_vs_frota.pdf",
+            mime="application/pdf",
+            type="primary",
+            use_container_width=True
+        )
+
+    # 5 KPIs Executivos (Sem contagem de pacotes)
+    k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
         st.markdown(
             '<div class="metric-card-gerencial">'
-            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS EXPEDIDAS (TASK ID)</div>'
+            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">ROTAS NO PERÍODO</div>'
             f'<div class="metric-num" style="color: #EE4D2D !important;">{total_rotas:,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
     with k2:
         st.markdown(
-            '<div class="metric-card-gerencial" style="animation-delay: 0.15s;">'
-            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">PACOTES EXPEDIDOS</div>'
-            f'<div class="metric-num" style="color: #FFFFFF !important;">{total_pacotes:,}</div>'
+            '<div class="metric-card-gerencial" style="animation-delay: 0.1s;">'
+            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">OFERTA DE FROTA</div>'
+            f'<div class="metric-num" style="color: #00E676 !important;">{total_oferta:,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
     with k3:
         st.markdown(
-            '<div class="metric-card-gerencial" style="animation-delay: 0.3s;">'
-            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">OFERTA DE FROTA</div>'
-            f'<div class="metric-num" style="color: #00E676 !important;">{total_motoristas:,}</div>'
+            '<div class="metric-card-gerencial" style="animation-delay: 0.2s;">'
+            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">SALDO LÍQUIDO</div>'
+            f'<div class="metric-num" style="color: {cor_saldo} !important;">{saldo_geral:+,}</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
     with k4:
         st.markdown(
-            '<div class="metric-card-gerencial" style="animation-delay: 0.45s;">'
-            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">SALDO DE FROTA</div>'
-            f'<div class="metric-num" style="color: {cor_saldo} !important;">{saldo_geral:+,}</div>'
+            '<div class="metric-card-gerencial" style="animation-delay: 0.3s;">'
+            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">ROTAS EM GARGALO</div>'
+            f'<div class="metric-num" style="color: {cor_deficit} !important;">{total_deficit:,}</div>'
+            '</div>'.replace(",", "."),
+            unsafe_allow_html=True
+        )
+    with k5:
+        st.markdown(
+            '<div class="metric-card-gerencial" style="animation-delay: 0.4s;">'
+            '<div style="font-size: 0.76rem; color: #AAAAAA !important; font-weight: 700;">REGIÕES C/ GARGALO</div>'
+            f'<div class="metric-num" style="color: #FFB74D !important;">{regioes_gargalo} ({cobertura_macro:.0f}%)</div>'
             '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    # Visão Macro de Gargalos (Onde há menos modais disponíveis do que rotas)
+    st.markdown('<div class="section-banner">🚨 Diagnóstico de Gargalos — Regiões &amp; Modais com Menor Disponibilidade que Rotas</div>', unsafe_allow_html=True)
+
+    g_col1, g_col2 = st.columns([1.25, 1.35])
+    with g_col1:
+        if not gargalos_df.empty:
+            fig_bar, ax_bar = plt.subplots(figsize=(6.5, 4.2))
+            fig_bar.patch.set_facecolor("#1A1A1A")
+            ax_bar.set_facecolor("#1A1A1A")
+
+            top_chart = gargalos_df.head(10).copy()
+            top_chart["Rotulo"] = top_chart["Cluster"].astype(str) + " • " + top_chart["Modal"].astype(str)
+            top_chart = top_chart.iloc[::-1]
+
+            ax_bar.barh(top_chart["Rotulo"], top_chart["Deficit_Rotas"], color="#EE4D2D", height=0.6)
+            ax_bar.set_title("Top 10 Gargalos (Rotas Sem Cobertura de Frota)", color="#FFFFFF", fontsize=10.5, fontweight="bold")
+            ax_bar.set_xlabel("Rotas Descobertas (Déficit)", color="#CCCCCC", fontsize=9)
+            ax_bar.tick_params(colors="#EEEEEE", labelsize=8.5)
+            for s in ["top", "right"]:
+                ax_bar.spines[s].set_visible(False)
+            for s in ["bottom", "left"]:
+                ax_bar.spines[s].set_color("#3D3D3D")
+            plt.tight_layout()
+            st.pyplot(fig_bar, use_container_width=True)
+            plt.close(fig_bar)
+        else:
+            st.success("Nenhum gargalo identificado no filtro selecionado.")
+
+    with g_col2:
+        if not gargalos_df.empty:
+            cols_gargalo = [c for c in ["Data", "Cluster", "Modal", "Qtd_Rotas", col_oferta, "Deficit_Rotas", "Cobertura_Pct", "Status"] if c in gargalos_df.columns]
+            st.dataframe(gargalos_df[cols_gargalo], use_container_width=True, hide_index=True, height=340)
+        else:
+            st.info("Todas as regiões e modais possuem disponibilidade igual ou superior ao volume de rotas.")
+
+    # Tabela Consolidada Geral
+    st.markdown('<div class="section-banner">📊 Tabela Gerencial Consolidada — Rotas vs. Disponibilidade</div>', unsafe_allow_html=True)
     st.dataframe(df_filtrado, use_container_width=True, hide_index=True)
 
-    excel_path = os.path.join(tempfile.gettempdir(), "confronto_rotas_vs_disponibilidade.xlsx")
+    # Exportação complementar em Excel
+    excel_path = os.path.join(tempfile.gettempdir(), "confronto_gerencial_rotas_vs_frota.xlsx")
     df_filtrado.to_excel(excel_path, index=False)
-
     with open(excel_path, "rb") as f:
         st.download_button(
-            label="📥 BAIXAR CONSOLIDADO EM EXCEL (.XLSX)",
+            label="📥 BAIXAR TABELA EM EXCEL (.XLSX)",
             data=f,
-            file_name="confronto_rotas_vs_disponibilidade.xlsx",
+            file_name="confronto_gerencial_rotas_vs_frota.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             type="secondary"
         )
