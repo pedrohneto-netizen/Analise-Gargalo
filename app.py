@@ -11,15 +11,69 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 
-# Configuração da página
+# ==============================================================================
+# CARREGAMENTO DE IMAGENS E GIF EM CACHE (BASE64)
+# ==============================================================================
+@st.cache_data(show_spinner=False, max_entries=16, ttl=3600)
+def get_base64_media_cached(filename):
+    base_dir = Path(__file__).resolve().parent
+    possible_paths = [
+        base_dir / filename,
+        Path(filename),
+        base_dir / "assets" / filename,
+        base_dir / "images" / filename,
+        base_dir / "img" / filename,
+    ]
+    if base_dir.exists():
+        for f in base_dir.iterdir():
+            if f.is_file() and f.name.lower() == filename.lower():
+                possible_paths.insert(0, f)
+
+    for path in possible_paths:
+        if path.exists():
+            ext = path.suffix.lower().lstrip(".")
+            if ext == "gif":
+                mime = "gif"
+            elif ext == "png":
+                mime = "png"
+            elif ext in ("jpg", "jpeg"):
+                mime = "jpeg"
+            else:
+                mime = ext or "octet-stream"
+            with open(path, "rb") as media_file:
+                encoded = base64.b64encode(media_file.read()).decode("utf-8")
+                return f"data:image/{mime};base64,{encoded}"
+    return ""
+
+
+img_formula1 = (
+    get_base64_media_cached("Formula 1_2.png")
+    or get_base64_media_cached("Formula 1_2.jpg")
+    or get_base64_media_cached("Formula 1.png")
+    or get_base64_media_cached("Formula 1.jpg")
+)
+gif_entregador = (
+    get_base64_media_cached("GIF-21-entregador.gif")
+    or get_base64_media_cached("GIF-21-entregador_2.gif")
+    or get_base64_media_cached("GIF-21-entregador_2.jpg")
+    or get_base64_media_cached("GIF-21-entregador.jpg")
+)
+img_shopito_confuso = (
+    get_base64_media_cached("Shopito Notebook - Confuso.png")
+    or get_base64_media_cached("Shopito Notebook - Confuso_2.png")
+    or get_base64_media_cached("Shopito Notebook - Confuso.jpg")
+)
+
+page_icon_path = Path("Formula 1_2.png") if Path("Formula 1_2.png").exists() else "🚚"
+
 st.set_page_config(
     page_title="Confronto Logístico | Rotas vs Frota",
-    page_icon="Formula 1_2.jpg" if Path("Formula 1_2.jpg").exists() else "🚚",
+    page_icon=page_icon_path,
     layout="wide"
 )
 
 # ==============================================================================
-# CSS CUSTOMIZADO (IDENTIDADE VISUAL DARK / SHOPEE NEON + ANIMAÇÕES)
+# CSS CUSTOMIZADO (IDENTIDADE VISUAL DARK / SHOPEE NEON + ANIMAÇÕES FLUTUANTES)
 # ==============================================================================
 st.markdown("""
 <style>
@@ -205,8 +259,8 @@ st.markdown("""
         border-radius: 22px;
         padding: 34px 42px;
         text-align: center;
-        max-width: 540px;
-        width: 90%;
+        max-width: 580px;
+        width: 92%;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(238, 77, 45, 0.45);
         animation: introBoxFloatIn 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
@@ -215,8 +269,9 @@ st.markdown("""
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 24px;
+        gap: 18px;
         margin: 18px 0 14px 0;
+        flex-wrap: wrap;
     }
 
     .float-slow {
@@ -326,49 +381,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==============================================================================
-# CARREGAMENTO DE IMAGENS EM CACHE (BASE64)
-# ==============================================================================
-@st.cache_data(show_spinner=False, max_entries=10, ttl=3600)
-def get_base64_image_cached(image_filename):
-    base_dir = Path(__file__).resolve().parent
-    possible_paths = [
-        base_dir / image_filename,
-        Path(image_filename),
-        base_dir / "assets" / image_filename,
-        base_dir / "images" / image_filename,
-        base_dir / "img" / image_filename,
-    ]
-    if base_dir.exists():
-        for f in base_dir.iterdir():
-            if f.is_file() and f.name.lower() == image_filename.lower():
-                possible_paths.insert(0, f)
-
-    for path in possible_paths:
-        if path.exists():
-            ext = path.suffix.lower().replace('.', '')
-            mime = 'gif' if ext == 'gif' else ('png' if ext == 'png' else 'jpeg')
-            with open(path, 'rb') as img_file:
-                encoded = base64.b64encode(img_file.read()).decode('utf-8')
-                return f"data:image/{mime};base64,{encoded}"
-    return ''
-
-
-img_formula1 = (
-    get_base64_image_cached('Formula 1_2.jpg')
-    or get_base64_image_cached('Formula 1.jpg')
-)
-img_shopito_confuso = (
-    get_base64_image_cached('Shopito Notebook - Confuso_2.png')
-    or get_base64_image_cached('Shopito Notebook - Confuso.png')
-    or img_formula1
-)
-img_shopito_entregador = (
-    img_formula1
-    or get_base64_image_cached('GIF-21-entregador_2.jpg')
-    or get_base64_image_cached('GIF-21-entregador.jpg')
-)
-
 SHOPEE_BAG_SVG = (
     '<svg width="28" height="30" viewBox="0 0 28 30" fill="none" xmlns="http://www.w3.org/2000/svg">'
     '<path d="M8.5 7.5C8.5 4.46243 10.9624 2 14 2C17.0376 2 19.5 4.46243 19.5 7.5" stroke="#EE4D2D" stroke-width="2.4" stroke-linecap="round"/>'
@@ -382,16 +394,22 @@ SHOPEE_BAG_SVG = (
 # ==============================================================================
 if "intro_exibida" not in st.session_state:
     st.session_state["intro_exibida"] = True
-    intro_f1_tag = (
-        f'<img src="{img_formula1}" class="float-slow" '
-        f'style="max-height: 122px; border-radius: 14px; border: 2px solid #EE4D2D; background: #121212; padding: 4px;">'
-        if img_formula1 else ''
-    )
-    intro_confuso_tag = (
-        f'<img src="{img_shopito_confuso}" class="float-delayed" '
-        f'style="max-height: 112px; border-radius: 12px; background: #121212; padding: 4px; border: 1px solid #333333;">'
-        if img_shopito_confuso and img_shopito_confuso != img_formula1 else ''
-    )
+    intro_media_tags = ""
+    if img_formula1:
+        intro_media_tags += (
+            f'<img src="{img_formula1}" class="float-slow" '
+            f'style="max-height: 112px; border-radius: 12px; border: 2px solid #EE4D2D; background: #121212; padding: 4px;">'
+        )
+    if img_shopito_confuso:
+        intro_media_tags += (
+            f'<img src="{img_shopito_confuso}" class="float-delayed" '
+            f'style="max-height: 112px; border-radius: 12px; border: 1px solid #3A3A3A; background: #121212; padding: 4px;">'
+        )
+    if gif_entregador:
+        intro_media_tags += (
+            f'<img src="{gif_entregador}" class="float-slow" '
+            f'style="max-height: 112px; border-radius: 12px; border: 1.5px solid #EE4D2D; background: #121212; padding: 4px;">'
+        )
     intro_html = (
         '<div class="intro-floating-overlay">'
         '<div class="intro-floating-card">'
@@ -402,7 +420,7 @@ if "intro_exibida" not in st.session_state:
         '<div style="font-size: 0.86rem; color: #CCCCCC !important; margin-top: 6px;">'
         'Acelerando a análise de capacidade, gargalos e frota...'
         '</div>'
-        f'<div class="intro-sprites">{intro_f1_tag}{intro_confuso_tag}</div>'
+        f'<div class="intro-sprites">{intro_media_tags}</div>'
         '<div class="sidebar-badge-prod">INICIANDO PAINEL FLUTUANTE</div>'
         '</div>'
         '</div>'
@@ -463,7 +481,6 @@ def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, f
     cobertura_pct = (min(100.0, (total_oferta / total_rotas) * 100.0)) if total_rotas > 0 else 100.0
 
     with PdfPages(buf) as pdf:
-        # Página 1: Resumo Executivo + Ranking de Gargalos
         fig = plt.figure(figsize=(11.69, 8.27))
         fig.patch.set_facecolor("#121212")
 
@@ -499,7 +516,6 @@ def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, f
             ax_k.text(0.5, 0.68, label, color="#AAAAAA", fontsize=8, fontweight="bold", ha="center", va="center")
             ax_k.text(0.5, 0.30, val, color=cor, fontsize=14.5, fontweight="bold", ha="center", va="center")
 
-        # Gráfico de gargalos por Região (Cluster) + Modal (listas puras de str e float)
         ax_chart = fig.add_axes([0.05, 0.12, 0.44, 0.50])
         ax_chart.set_facecolor("#1A1A1A")
         if not gargalos_df.empty:
@@ -524,7 +540,6 @@ def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, f
             ax_chart.set_xticks([])
             ax_chart.set_yticks([])
 
-        # Tabela de gargalos prioritários à direita
         ax_tbl = fig.add_axes([0.52, 0.12, 0.44, 0.50])
         ax_tbl.set_facecolor("#1A1A1A")
         ax_tbl.axis("off")
@@ -560,7 +575,6 @@ def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, f
         pdf.savefig(fig, facecolor=fig.get_facecolor())
         plt.close(fig)
 
-        # Página 2: Consolidado Geral (Ordenado por Maior Déficit / Menor Saldo)
         fig2 = plt.figure(figsize=(11.69, 8.27))
         fig2.patch.set_facecolor("#121212")
         ax_t2 = fig2.add_axes([0.04, 0.08, 0.92, 0.86])
@@ -607,7 +621,7 @@ def gerar_pdf_gerencial(df_filtrado, df_res, visao_cruzamento, filtro_cluster, f
     return buf.getvalue()
 
 # ==============================================================================
-# BARRA LATERAL: BRANDING & PARÂMETROS
+# BARRA LATERAL: BRANDING, IMAGENS, GIF & PARÂMETROS
 # ==============================================================================
 with st.sidebar:
     f1_sidebar_html = (
@@ -640,28 +654,28 @@ with st.sidebar:
     )
 
     with st.expander("🔧 Mapeamento Avançado (Colunas)", expanded=False):
-        separador = st.selectbox("Separador CSV", options=[",", ";", "\t", "|"], index=0)
+        separador = st.selectbox("Separador CSV", options=[",", ";", "	", "|"], index=0)
         col_id_rota = st.text_input("ID da Rota", value="Task ID")
         col_cluster_atrib = st.text_input("Cluster", value="Cluster")
         col_modal_atrib = st.text_input("Veículo Executado", value="Vehicle Type")
         col_modal_plan = st.text_input("Veículo Planejado", value="Planned Vehicle Type")
         col_data_atrib = st.text_input("Data de Entrega", value="Delivery Date")
 
-    if img_shopito_entregador:
-        entregador_sidebar_html = (
+    if gif_entregador:
+        gif_sidebar_html = (
             '<div class="shopito-showcase">'
-            f'<img src="{img_shopito_entregador}" class="float-delayed" style="max-width: 135px; border-radius: 10px; border: 1px solid #EE4D2D; background: #121212;">'
-            '<div class="shopito-caption">Piloto &amp; Frota SPX</div>'
+            f'<img src="{gif_entregador}" class="float-delayed" style="max-width: 145px; border-radius: 10px; border: 1.5px solid #EE4D2D; background: #121212;">'
+            '<div class="shopito-caption">Entregador &amp; Frota em Ação</div>'
             '</div>'
         )
-        st.markdown(entregador_sidebar_html, unsafe_allow_html=True)
+        st.markdown(gif_sidebar_html, unsafe_allow_html=True)
 
 # ==============================================================================
 # CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS (PALCO FLUTUANTE)
 # ==============================================================================
 st.markdown('<div class="floating-stage">', unsafe_allow_html=True)
 
-col_titulo, col_masc = st.columns([6, 1.5])
+col_titulo, col_masc = st.columns([6, 2.0])
 with col_titulo:
     header_html = (
         '<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 22px;">'
@@ -686,10 +700,15 @@ with col_masc:
             f'<img src="{img_formula1}" class="float-slow" title="Acelerando na análise de frota..." '
             f'style="max-height: 76px; border-radius: 10px; border: 1.5px solid #EE4D2D; padding: 2px; background: #121212;">'
         )
-    if img_shopito_confuso and img_shopito_confuso != img_formula1:
+    if img_shopito_confuso:
         masc_html += (
-            f'<img src="{img_shopito_confuso}" class="float-delayed" title="Analisando gargalos..." '
-            f'style="max-height: 72px; border-radius: 10px; border: 1px solid #2E2E2E; padding: 2px; background: #121212;">'
+            f'<img src="{img_shopito_confuso}" class="float-delayed" title="Mapeando gargalos de rota..." '
+            f'style="max-height: 76px; border-radius: 10px; border: 1px solid #3A3A3A; padding: 2px; background: #121212;">'
+        )
+    if gif_entregador:
+        masc_html += (
+            f'<img src="{gif_entregador}" class="float-slow" title="Operação de entregas" '
+            f'style="max-height: 76px; border-radius: 10px; border: 1.5px solid #EE4D2D; padding: 2px; background: #121212;">'
         )
     if masc_html:
         st.markdown(
@@ -923,7 +942,7 @@ if "df_confronto" in st.session_state:
             use_container_width=True
         )
 
-    # 5 KPIs Executivos (Sem contagem de pacotes)
+    # 5 KPIs Executivos
     k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
         st.markdown(
@@ -966,7 +985,7 @@ if "df_confronto" in st.session_state:
             unsafe_allow_html=True
         )
 
-    # Visão Macro de Gargalos (Onde há menos modais disponíveis do que rotas)
+    # Visão Macro de Gargalos
     st.markdown('<div class="section-banner">🚨 Diagnóstico de Gargalos — Regiões &amp; Modais com Menor Disponibilidade que Rotas</div>', unsafe_allow_html=True)
 
     g_col1, g_col2 = st.columns([1.25, 1.35])
