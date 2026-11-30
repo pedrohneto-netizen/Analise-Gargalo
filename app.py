@@ -15,7 +15,7 @@ st.set_page_config(
 )
 
 # ==============================================================================
-# CSS CUSTOMIZADO (IDENTIDADE VISUAL DARK / SHOPEE NEON)
+# CSS CUSTOMIZADO (IDENTIDADE VISUAL DARK / SHOPEE NEON + ANIMAÇÕES)
 # ==============================================================================
 st.markdown("""
 <style>
@@ -83,21 +83,23 @@ st.markdown("""
         border: none !important;
         font-weight: 700 !important;
         box-shadow: 0 0 15px rgba(238, 77, 45, 0.45) !important;
-        transition: all 0.2s ease-in-out !important;
+        transition: all 0.25s ease-in-out !important;
     }
     button[kind="primary"]:hover {
-        box-shadow: 0 0 24px rgba(255, 87, 34, 0.75) !important;
-        transform: translateY(-1px);
+        box-shadow: 0 0 26px rgba(255, 87, 34, 0.85) !important;
+        transform: translateY(-2px);
     }
 
     button[kind="secondary"] {
         background-color: #1E1E1E !important;
         color: #FFFFFF !important;
         border: 1px solid #3A3A3A !important;
+        transition: all 0.2s ease-in-out !important;
     }
     button[kind="secondary"]:hover {
         border-color: #EE4D2D !important;
         color: #EE4D2D !important;
+        transform: translateY(-1px);
     }
 
     [data-testid="stExpander"] {
@@ -110,14 +112,129 @@ st.markdown("""
         color: #EEEEEE !important;
     }
 
+    /* ==========================================================================
+       ANIMAÇÕES DE ENTRADA FLUTUANTE E FLUTUAÇÃO CONTÍNUA
+       ========================================================================== */
+    @keyframes floatIdle {
+        0%, 100% {
+            transform: translateY(0px) rotate(0deg);
+        }
+        50% {
+            transform: translateY(-8px) rotate(0.8deg);
+        }
+    }
+
+    @keyframes floatCardEntrance {
+        0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.96);
+            filter: blur(4px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0px) scale(1);
+            filter: blur(0px);
+        }
+    }
+
+    @keyframes introSplashFadeOut {
+        0% {
+            opacity: 1;
+            visibility: visible;
+            backdrop-filter: blur(10px);
+        }
+        78% {
+            opacity: 1;
+            visibility: visible;
+            backdrop-filter: blur(10px);
+        }
+        100% {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            backdrop-filter: blur(0px);
+        }
+    }
+
+    @keyframes introBoxFloatIn {
+        0% {
+            opacity: 0;
+            transform: translateY(36px) scale(0.92);
+        }
+        20% {
+            opacity: 1;
+            transform: translateY(0px) scale(1);
+        }
+        80% {
+            opacity: 1;
+            transform: translateY(-6px) scale(1);
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(-24px) scale(0.97);
+        }
+    }
+
+    @keyframes pulseGlow {
+        0%, 100% {
+            box-shadow: 0 0 14px rgba(238, 77, 45, 0.30);
+        }
+        50% {
+            box-shadow: 0 0 26px rgba(255, 87, 34, 0.60);
+        }
+    }
+
+    .intro-floating-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background: radial-gradient(circle at 50% 45%, rgba(38, 12, 6, 0.94) 0%, rgba(12, 12, 12, 0.98) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: introSplashFadeOut 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .intro-floating-card {
+        background: linear-gradient(145deg, #1E1E1E 0%, #141414 100%);
+        border: 2px solid #EE4D2D;
+        border-radius: 22px;
+        padding: 34px 42px;
+        text-align: center;
+        max-width: 540px;
+        width: 90%;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 32px rgba(238, 77, 45, 0.45);
+        animation: introBoxFloatIn 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .intro-sprites {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        margin: 18px 0 14px 0;
+    }
+
+    .float-slow {
+        animation: floatIdle 3.4s ease-in-out infinite;
+    }
+
+    .float-delayed {
+        animation: floatIdle 3.4s ease-in-out 1.2s infinite;
+    }
+
+    .floating-stage {
+        animation: floatCardEntrance 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     .sidebar-neon-card {
         background: linear-gradient(145deg, #1E1E1E 0%, #151211 100%);
         border: 1px solid var(--shopee-orange);
         border-radius: 14px;
         padding: 16px 12px;
         margin-bottom: 16px;
-        box-shadow: 0 0 16px rgba(238, 77, 45, 0.30);
         text-align: center;
+        animation: floatCardEntrance 0.75s ease-out both, pulseGlow 4s ease-in-out infinite;
     }
 
     .shopee-brand-row {
@@ -158,25 +275,17 @@ st.markdown("""
         background: #1A1A1A;
         border: 1px solid #2E2E2E;
         border-radius: 12px;
-        padding: 10px;
+        padding: 12px;
         margin-top: 14px;
         text-align: center;
+        animation: floatCardEntrance 0.95s ease-out both;
     }
 
     .shopito-caption {
         font-size: 0.74rem;
         color: #BBBBBB !important;
-        margin-top: 6px;
+        margin-top: 8px;
         font-weight: 600;
-    }
-
-    @keyframes floatSlow {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-4px); }
-    }
-
-    .img-float {
-        animation: floatSlow 3.2s ease-in-out infinite;
     }
 
     .metric-card-gerencial {
@@ -186,10 +295,13 @@ st.markdown("""
         padding: 14px 18px;
         text-align: center;
         box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        transition: border-color 0.2s ease;
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        animation: floatCardEntrance 0.7s ease-out both, floatIdle 4.2s ease-in-out infinite;
     }
     .metric-card-gerencial:hover {
         border-color: var(--shopee-orange);
+        transform: translateY(-6px) !important;
+        box-shadow: 0 10px 22px rgba(238, 77, 45, 0.25);
     }
 
     .metric-num {
@@ -228,10 +340,54 @@ def get_base64_image_cached(image_filename):
     return ''
 
 
-img_shopito_confuso = get_base64_image_cached('Shopito Notebook - Confuso.png')
-img_shopito_entregador = get_base64_image_cached('GIF-21-entregador.jpg')
+img_shopito_confuso = (
+    get_base64_image_cached('Shopito Notebook - Confuso_2.png')
+    or get_base64_image_cached('Shopito Notebook - Confuso.png')
+)
+img_shopito_entregador = (
+    get_base64_image_cached('GIF-21-entregador_2.jpg')
+    or get_base64_image_cached('GIF-21-entregador.jpg')
+)
 
-SHOPEE_BAG_SVG = """<svg width="28" height="30" viewBox="0 0 28 30" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.5 7.5C8.5 4.46243 10.9624 2 14 2C17.0376 2 19.5 4.46243 19.5 7.5" stroke="#EE4D2D" stroke-width="2.4" stroke-linecap="round"/><path d="M3 8.5C3 7.94772 3.44772 7.5 4 7.5H24C24.5523 7.5 25 7.94772 25 8.5L23.6 25.8C23.52 26.8 22.68 27.57 21.68 27.57H6.32C5.32 27.57 4.48 26.8 4.4 25.8L3 8.5Z" fill="#EE4D2D"/><path d="M16.8 13.6C16.8 12.2 15.6 11.4 14.1 11.4C12.5 11.4 11.3 12.3 11.3 13.7C11.3 15.1 12.6 15.8 14.2 16.4C15.9 17.0 17.2 17.9 17.2 19.8C17.2 21.7 15.6 22.9 13.7 22.9C11.7 22.9 10.3 21.8 10.1 20.1" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/></svg>"""
+SHOPEE_BAG_SVG = (
+    '<svg width="28" height="30" viewBox="0 0 28 30" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<path d="M8.5 7.5C8.5 4.46243 10.9624 2 14 2C17.0376 2 19.5 4.46243 19.5 7.5" stroke="#EE4D2D" stroke-width="2.4" stroke-linecap="round"/>'
+    '<path d="M3 8.5C3 7.94772 3.44772 7.5 4 7.5H24C24.5523 7.5 25 7.94772 25 8.5L23.6 25.8C23.52 26.8 22.68 27.57 21.68 27.57H6.32C5.32 27.57 4.48 26.8 4.4 25.8L3 8.5Z" fill="#EE4D2D"/>'
+    '<path d="M16.8 13.6C16.8 12.2 15.6 11.4 14.1 11.4C12.5 11.4 11.3 12.3 11.3 13.7C11.3 15.1 12.6 15.8 14.2 16.4C15.9 17.0 17.2 17.9 17.2 19.8C17.2 21.7 15.6 22.9 13.7 22.9C11.7 22.9 10.3 21.8 10.1 20.1" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>'
+    '</svg>'
+)
+
+# ==============================================================================
+# INTRODUÇÃO FLUTUANTE AO ACESSAR O SITE (RODA UMA VEZ POR SESSÃO)
+# ==============================================================================
+if "intro_exibida" not in st.session_state:
+    st.session_state["intro_exibida"] = True
+    intro_confuso_tag = (
+        f'<img src="{img_shopito_confuso}" class="float-slow" '
+        f'style="max-height: 115px; border-radius: 12px; background: #FFFFFF; padding: 6px;">'
+        if img_shopito_confuso else ''
+    )
+    intro_entregador_tag = (
+        f'<img src="{img_shopito_entregador}" class="float-delayed" '
+        f'style="max-height: 115px; border-radius: 12px; border: 1px solid #EE4D2D;">'
+        if img_shopito_entregador else ''
+    )
+    intro_html = (
+        '<div class="intro-floating-overlay">'
+        '<div class="intro-floating-card">'
+        f'<div class="shopee-brand-row">{SHOPEE_BAG_SVG}<span class="shopee-brand-text">Shopee Logistics</span></div>'
+        '<div style="font-size: 1.35rem; font-weight: 800; color: #FFFFFF !important; margin-top: 6px;">'
+        'CONFRONTO DE <span style="color: #EE4D2D !important;">ROTAS &amp; FROTA</span>'
+        '</div>'
+        '<div style="font-size: 0.86rem; color: #CCCCCC !important; margin-top: 6px;">'
+        'Sincronizando bases massivas por Cluster e Modal...'
+        '</div>'
+        f'<div class="intro-sprites">{intro_confuso_tag}{intro_entregador_tag}</div>'
+        '<div class="sidebar-badge-prod">INICIANDO PAINEL FLUTUANTE</div>'
+        '</div>'
+        '</div>'
+    )
+    st.markdown(intro_html, unsafe_allow_html=True)
 
 # ==============================================================================
 # TRATAMENTO DA PLANILHA DE DISPONIBILIDADE (WORK PREFERENCE XLSX)
@@ -271,17 +427,17 @@ def processar_disponibilidade_xlsx(caminho_xlsx):
 # ==============================================================================
 with st.sidebar:
     confuso_html = (
-        f'<img src="{img_shopito_confuso}" class="img-float" '
-        f'style="max-width: 120px; border-radius: 10px; margin: 4px auto 8px auto; display: block;">'
+        f'<img src="{img_shopito_confuso}" class="float-slow" '
+        f'style="max-width: 120px; border-radius: 10px; background: #FFFFFF; padding: 4px; margin: 4px auto 8px auto; display: block;">'
         if img_shopito_confuso else ''
     )
     sidebar_card_html = (
-        f'<div class="sidebar-neon-card">'
+        '<div class="sidebar-neon-card">'
         f'<div class="shopee-brand-row">{SHOPEE_BAG_SVG}<span class="shopee-brand-text">Shopee</span></div>'
         f'{confuso_html}'
-        f'<div class="sidebar-title">CONFRONTO LOGÍSTICO</div>'
-        f'<div class="sidebar-badge-prod">MOTOR DUCKDB ATIVO</div>'
-        f'</div>'
+        '<div class="sidebar-title">CONFRONTO LOGÍSTICO</div>'
+        '<div class="sidebar-badge-prod">MOTOR DUCKDB ATIVO</div>'
+        '</div>'
     )
     st.markdown(sidebar_card_html, unsafe_allow_html=True)
 
@@ -309,17 +465,19 @@ with st.sidebar:
 
     if img_shopito_entregador:
         entregador_sidebar_html = (
-            f'<div class="shopito-showcase">'
-            f'<img src="{img_shopito_entregador}" style="max-width: 135px; border-radius: 10px; border: 1px solid #EE4D2D;">'
-            f'<div class="shopito-caption">Frota &amp; Expedição SPX</div>'
-            f'</div>'
+            '<div class="shopito-showcase">'
+            f'<img src="{img_shopito_entregador}" class="float-delayed" style="max-width: 135px; border-radius: 10px; border: 1px solid #EE4D2D;">'
+            '<div class="shopito-caption">Frota &amp; Expedição SPX</div>'
+            '</div>'
         )
         st.markdown(entregador_sidebar_html, unsafe_allow_html=True)
 
 # ==============================================================================
-# CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS
+# CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS (PALCO FLUTUANTE)
 # ==============================================================================
-col_titulo, col_masc = st.columns([6, 1.3])
+st.markdown('<div class="floating-stage">', unsafe_allow_html=True)
+
+col_titulo, col_masc = st.columns([6, 1.4])
 with col_titulo:
     header_html = (
         '<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 24px;">'
@@ -340,9 +498,15 @@ with col_titulo:
 with col_masc:
     masc_html = ""
     if img_shopito_confuso:
-        masc_html += f'<img src="{img_shopito_confuso}" title="Analisando bases..." style="max-height: 68px; border-radius: 8px; border: 1px solid #2E2E2E; padding: 2px; background: #1A1A1A;">'
+        masc_html += (
+            f'<img src="{img_shopito_confuso}" class="float-slow" title="Analisando bases..." '
+            f'style="max-height: 70px; border-radius: 8px; border: 1px solid #2E2E2E; padding: 2px; background: #FFFFFF;">'
+        )
     if img_shopito_entregador:
-        masc_html += f'<img src="{img_shopito_entregador}" title="Disponibilidade de frota" style="max-height: 68px; border-radius: 8px; border: 1px solid #EE4D2D; padding: 2px; background: #1A1A1A;">'
+        masc_html += (
+            f'<img src="{img_shopito_entregador}" class="float-delayed" title="Disponibilidade de frota" '
+            f'style="max-height: 70px; border-radius: 8px; border: 1px solid #EE4D2D; padding: 2px; background: #1A1A1A;">'
+        )
     if masc_html:
         st.markdown(
             f'<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 14px;">{masc_html}</div>',
@@ -354,6 +518,8 @@ with col1:
     arq_atrib = st.file_uploader("1️⃣ Pasta ZIP — Atribuição de Entrega (br_assignment_task.zip)", type=["zip"])
 with col2:
     arq_disp = st.file_uploader("2️⃣ Arquivo — Disponibilidade (work_preference_result.xlsx ou .zip)", type=["xlsx", "zip"])
+
+st.markdown('</div>', unsafe_allow_html=True)
 
 # ==============================================================================
 # PROCESSAMENTO ANALÍTICO VIA DUCKDB
@@ -540,34 +706,34 @@ if "df_confronto" in st.session_state:
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(
-            f'<div class="metric-card-gerencial">'
-            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS EXPEDIDAS (TASK ID)</div>'
+            '<div class="metric-card-gerencial">'
+            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS EXPEDIDAS (TASK ID)</div>'
             f'<div class="metric-num" style="color: #EE4D2D !important;">{total_rotas:,}</div>'
-            f'</div>'.replace(",", "."),
+            '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
     with k2:
         st.markdown(
-            f'<div class="metric-card-gerencial">'
-            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">PACOTES EXPEDIDOS</div>'
+            '<div class="metric-card-gerencial" style="animation-delay: 0.15s;">'
+            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">PACOTES EXPEDIDOS</div>'
             f'<div class="metric-num" style="color: #FFFFFF !important;">{total_pacotes:,}</div>'
-            f'</div>'.replace(",", "."),
+            '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
     with k3:
         st.markdown(
-            f'<div class="metric-card-gerencial">'
-            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">OFERTA DE FROTA</div>'
+            '<div class="metric-card-gerencial" style="animation-delay: 0.3s;">'
+            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">OFERTA DE FROTA</div>'
             f'<div class="metric-num" style="color: #00E676 !important;">{total_motoristas:,}</div>'
-            f'</div>'.replace(",", "."),
+            '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
     with k4:
         st.markdown(
-            f'<div class="metric-card-gerencial">'
-            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">SALDO DE FROTA</div>'
+            '<div class="metric-card-gerencial" style="animation-delay: 0.45s;">'
+            '<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">SALDO DE FROTA</div>'
             f'<div class="metric-num" style="color: {cor_saldo} !important;">{saldo_geral:+,}</div>'
-            f'</div>'.replace(",", "."),
+            '</div>'.replace(",", "."),
             unsafe_allow_html=True
         )
 
