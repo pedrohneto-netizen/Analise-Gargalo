@@ -111,31 +111,72 @@ st.markdown("""
     }
 
     .sidebar-neon-card {
-        background: #1E1E1E;
+        background: linear-gradient(145deg, #1E1E1E 0%, #151211 100%);
         border: 1px solid var(--shopee-orange);
-        border-radius: 12px;
-        padding: 14px;
+        border-radius: 14px;
+        padding: 16px 12px;
         margin-bottom: 16px;
-        box-shadow: 0 0 12px rgba(238, 77, 45, 0.35);
+        box-shadow: 0 0 16px rgba(238, 77, 45, 0.30);
         text-align: center;
+    }
+
+    .shopee-brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .shopee-brand-text {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #EE4D2D !important;
+        letter-spacing: -0.3px;
     }
 
     .sidebar-title {
         color: #FFFFFF !important;
         font-weight: 800;
-        font-size: 1.05rem;
+        font-size: 0.98rem;
+        letter-spacing: 0.4px;
     }
 
     .sidebar-badge-prod {
         background: linear-gradient(90deg, #00C853 0%, #00E676 100%);
         color: #121212 !important;
-        font-size: 0.72rem;
+        font-size: 0.70rem;
         font-weight: 800;
         padding: 3px 10px;
         border-radius: 6px;
         display: inline-block;
-        margin-top: 4px;
-        box-shadow: 0 0 8px rgba(0, 230, 118, 0.4);
+        margin-top: 6px;
+        box-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
+    }
+
+    .shopito-showcase {
+        background: #1A1A1A;
+        border: 1px solid #2E2E2E;
+        border-radius: 12px;
+        padding: 10px;
+        margin-top: 14px;
+        text-align: center;
+    }
+
+    .shopito-caption {
+        font-size: 0.74rem;
+        color: #BBBBBB !important;
+        margin-top: 6px;
+        font-weight: 600;
+    }
+
+    @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+    }
+
+    .img-float {
+        animation: floatSlow 3.2s ease-in-out infinite;
     }
 
     .metric-card-gerencial {
@@ -190,6 +231,8 @@ def get_base64_image_cached(image_filename):
 img_shopito_confuso = get_base64_image_cached('Shopito Notebook - Confuso.png')
 img_shopito_entregador = get_base64_image_cached('GIF-21-entregador.jpg')
 
+SHOPEE_BAG_SVG = """<svg width="28" height="30" viewBox="0 0 28 30" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.5 7.5C8.5 4.46243 10.9624 2 14 2C17.0376 2 19.5 4.46243 19.5 7.5" stroke="#EE4D2D" stroke-width="2.4" stroke-linecap="round"/><path d="M3 8.5C3 7.94772 3.44772 7.5 4 7.5H24C24.5523 7.5 25 7.94772 25 8.5L23.6 25.8C23.52 26.8 22.68 27.57 21.68 27.57H6.32C5.32 27.57 4.48 26.8 4.4 25.8L3 8.5Z" fill="#EE4D2D"/><path d="M16.8 13.6C16.8 12.2 15.6 11.4 14.1 11.4C12.5 11.4 11.3 12.3 11.3 13.7C11.3 15.1 12.6 15.8 14.2 16.4C15.9 17.0 17.2 17.9 17.2 19.8C17.2 21.7 15.6 22.9 13.7 22.9C11.7 22.9 10.3 21.8 10.1 20.1" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/></svg>"""
+
 # ==============================================================================
 # TRATAMENTO DA PLANILHA DE DISPONIBILIDADE (WORK PREFERENCE XLSX)
 # ==============================================================================
@@ -227,14 +270,20 @@ def processar_disponibilidade_xlsx(caminho_xlsx):
 # BARRA LATERAL: BRANDING & PARÂMETROS
 # ==============================================================================
 with st.sidebar:
-    confuso_html = f'<img src="{img_shopito_confuso}" style="max-width: 115px; border-radius: 8px; margin-bottom: 8px;">' if img_shopito_confuso else ''
-    st.markdown(f"""
-    <div class="sidebar-neon-card">
-        {confuso_html}
-        <div class="sidebar-title">CONFRONTO LOGÍSTICO</div>
-        <div class="sidebar-badge-prod">MOTOR DUCKDB ATIVO</div>
-    </div>
-    """, unsafe_allow_html=True)
+    confuso_html = (
+        f'<img src="{img_shopito_confuso}" class="img-float" '
+        f'style="max-width: 120px; border-radius: 10px; margin: 4px auto 8px auto; display: block;">'
+        if img_shopito_confuso else ''
+    )
+    sidebar_card_html = (
+        f'<div class="sidebar-neon-card">'
+        f'<div class="shopee-brand-row">{SHOPEE_BAG_SVG}<span class="shopee-brand-text">Shopee</span></div>'
+        f'{confuso_html}'
+        f'<div class="sidebar-title">CONFRONTO LOGÍSTICO</div>'
+        f'<div class="sidebar-badge-prod">MOTOR DUCKDB ATIVO</div>'
+        f'</div>'
+    )
+    st.markdown(sidebar_card_html, unsafe_allow_html=True)
 
     st.markdown("### ⚙️ Parâmetros de Cruzamento")
     visao_cruzamento = st.radio(
@@ -259,34 +308,46 @@ with st.sidebar:
         col_data_atrib = st.text_input("Data de Entrega", value="Delivery Date")
 
     if img_shopito_entregador:
-        st.markdown(f"""
-        <div style="text-align: center; margin-top: 20px;">
-            <img src="{img_shopito_entregador}" style="max-width: 140px; border-radius: 12px; border: 1px solid #EE4D2D;">
-        </div>
-        """, unsafe_allow_html=True)
+        entregador_sidebar_html = (
+            f'<div class="shopito-showcase">'
+            f'<img src="{img_shopito_entregador}" style="max-width: 135px; border-radius: 10px; border: 1px solid #EE4D2D;">'
+            f'<div class="shopito-caption">Frota &amp; Expedição SPX</div>'
+            f'</div>'
+        )
+        st.markdown(entregador_sidebar_html, unsafe_allow_html=True)
 
 # ==============================================================================
 # CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS
 # ==============================================================================
-col_titulo, col_masc = st.columns([6, 1])
+col_titulo, col_masc = st.columns([6, 1.3])
 with col_titulo:
-    st.markdown("""
-    <div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 24px;">
-        <h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px;">
-            CONFRONTO DE <span style="color: #EE4D2D;">ATRIBUIÇÃO vs. DISPONIBILIDADE</span>
-        </h1>
-        <p style="margin: 4px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">
-            Análise massiva de rotas expedidas (<code>br_assignment_task</code>) contra a disponibilidade de frota (<code>work_preference</code>)
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    header_html = (
+        '<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 24px;">'
+        '<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">'
+        f'{SHOPEE_BAG_SVG}'
+        '<span style="font-size: 0.9rem; font-weight: 700; color: #EE4D2D !important; letter-spacing: 0.6px;">SHOPEE LOGISTICS • OPERAÇÕES</span>'
+        '</div>'
+        '<h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px;">'
+        'CONFRONTO DE <span style="color: #EE4D2D;">ATRIBUIÇÃO vs. DISPONIBILIDADE</span>'
+        '</h1>'
+        '<p style="margin: 6px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">'
+        'Análise massiva de rotas expedidas (<code>br_assignment_task</code>) contra a disponibilidade de frota (<code>work_preference</code>)'
+        '</p>'
+        '</div>'
+    )
+    st.markdown(header_html, unsafe_allow_html=True)
+
 with col_masc:
+    masc_html = ""
+    if img_shopito_confuso:
+        masc_html += f'<img src="{img_shopito_confuso}" title="Analisando bases..." style="max-height: 68px; border-radius: 8px; border: 1px solid #2E2E2E; padding: 2px; background: #1A1A1A;">'
     if img_shopito_entregador:
-        st.markdown(f"""
-        <div style="text-align: right; padding-top: 4px;">
-            <img src="{img_shopito_entregador}" style="max-height: 76px; border-radius: 10px;">
-        </div>
-        """, unsafe_allow_html=True)
+        masc_html += f'<img src="{img_shopito_entregador}" title="Disponibilidade de frota" style="max-height: 68px; border-radius: 8px; border: 1px solid #EE4D2D; padding: 2px; background: #1A1A1A;">'
+    if masc_html:
+        st.markdown(
+            f'<div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 14px;">{masc_html}</div>',
+            unsafe_allow_html=True
+        )
 
 col1, col2 = st.columns(2)
 with col1:
@@ -478,33 +539,37 @@ if "df_confronto" in st.session_state:
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(f"""
-        <div class="metric-card-gerencial">
-            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS EXPEDIDAS (TASK ID)</div>
-            <div class="metric-num" style="color: #EE4D2D !important;">{total_rotas:,}</div>
-        </div>
-        """.replace(",", "."), unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="metric-card-gerencial">'
+            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS EXPEDIDAS (TASK ID)</div>'
+            f'<div class="metric-num" style="color: #EE4D2D !important;">{total_rotas:,}</div>'
+            f'</div>'.replace(",", "."),
+            unsafe_allow_html=True
+        )
     with k2:
-        st.markdown(f"""
-        <div class="metric-card-gerencial">
-            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">PACOTES EXPEDIDOS</div>
-            <div class="metric-num" style="color: #FFFFFF !important;">{total_pacotes:,}</div>
-        </div>
-        """.replace(",", "."), unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="metric-card-gerencial">'
+            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">PACOTES EXPEDIDOS</div>'
+            f'<div class="metric-num" style="color: #FFFFFF !important;">{total_pacotes:,}</div>'
+            f'</div>'.replace(",", "."),
+            unsafe_allow_html=True
+        )
     with k3:
-        st.markdown(f"""
-        <div class="metric-card-gerencial">
-            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">OFERTA DE FROTA</div>
-            <div class="metric-num" style="color: #00E676 !important;">{total_motoristas:,}</div>
-        </div>
-        """.replace(",", "."), unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="metric-card-gerencial">'
+            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">OFERTA DE FROTA</div>'
+            f'<div class="metric-num" style="color: #00E676 !important;">{total_motoristas:,}</div>'
+            f'</div>'.replace(",", "."),
+            unsafe_allow_html=True
+        )
     with k4:
-        st.markdown(f"""
-        <div class="metric-card-gerencial">
-            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">SALDO DE FROTA</div>
-            <div class="metric-num" style="color: {cor_saldo} !important;">{saldo_geral:+,}</div>
-        </div>
-        """.replace(",", "."), unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="metric-card-gerencial">'
+            f'<div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">SALDO DE FROTA</div>'
+            f'<div class="metric-num" style="color: {cor_saldo} !important;">{saldo_geral:+,}</div>'
+            f'</div>'.replace(",", "."),
+            unsafe_allow_html=True
+        )
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.dataframe(df_filtrado, use_container_width=True, hide_index=True)
