@@ -35,7 +35,6 @@ st.markdown("""
         font-family: 'Poppins', sans-serif;
     }
 
-    /* Oculta o botão "Manage app" e a barra superior do Streamlit Cloud */
     [data-testid="manage-app-button"],
     .stAppDeployButton,
     button[kind="manageApp"],
@@ -46,14 +45,12 @@ st.markdown("""
         visibility: hidden !important;
     }
 
-    /* Menu Lateral Dark */
     [data-testid="stSidebar"] {
         background: linear-gradient(180deg, #161616 0%, #0A0A0A 100%) !important;
         border-right: 2px solid var(--shopee-orange) !important;
         box-shadow: 4px 0 20px rgba(238, 77, 45, 0.25) !important;
     }
 
-    /* Força Full Dark em Inputs, Selectbox, DateInput e Pop-ups (Modais) */
     input, textarea, select,
     [data-baseweb="input"],
     [data-baseweb="base-input"],
@@ -67,7 +64,6 @@ st.markdown("""
         border-color: #333333 !important;
     }
 
-    /* Menu suspenso (Dropdowns abertos) e Janela Modal (@st.dialog) */
     [data-baseweb="popover"],
     [data-baseweb="menu"],
     ul[role="listbox"],
@@ -81,7 +77,6 @@ st.markdown("""
         background-color: rgba(238, 77, 45, 0.25) !important;
     }
 
-    /* Botão Primário Laranja Neon */
     button[kind="primary"] {
         background: linear-gradient(90deg, #EE4D2D 0%, #FF5722 100%) !important;
         color: #FFFFFF !important;
@@ -95,7 +90,6 @@ st.markdown("""
         transform: translateY(-1px);
     }
 
-    /* Botões secundários (Filtros KPI, Reset, Download) */
     button[kind="secondary"] {
         background-color: #1E1E1E !important;
         color: #FFFFFF !important;
@@ -106,14 +100,12 @@ st.markdown("""
         color: #EE4D2D !important;
     }
 
-    /* Expanders e Alertas */
     [data-testid="stExpander"] {
         background-color: #1A1A1A !important;
         border: 1px solid #2E2E2E !important;
         border-radius: 10px !important;
     }
 
-    /* Labels e textos */
     label, p, span, h1, h2, h3, h4 {
         color: #EEEEEE !important;
     }
@@ -164,15 +156,6 @@ st.markdown("""
         font-weight: 800;
         margin-top: 4px;
     }
-
-    .login-box {
-        background: linear-gradient(135deg, #1A1A1A 0%, #260A02 100%);
-        border: 2px solid #EE4D2D;
-        border-radius: 18px;
-        padding: 32px;
-        box-shadow: 0 0 30px rgba(238, 77, 45, 0.35);
-        margin-top: 30px;
-    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -204,76 +187,120 @@ def get_base64_image_cached(image_filename):
     return ''
 
 
-img_logo_oficial = (
-    get_base64_image_cached('Formula 1_2_2.jpg')
-    or get_base64_image_cached('Formula 1_2.jpg')
-    or get_base64_image_cached('formula_1_2_2.jpg')
-)
-img_shopito_entregador = (
-    get_base64_image_cached('GIF-21-entregador.jpg')
-    or get_base64_image_cached('GIF-21-entregador.png')
-)
+img_shopito_confuso = get_base64_image_cached('Shopito Notebook - Confuso.png')
+img_shopito_entregador = get_base64_image_cached('GIF-21-entregador.jpg')
 
 # ==============================================================================
-# BARRA LATERAL: BRANDING & MAPEAMENTO DE COLUNAS
+# TRATAMENTO DA PLANILHA DE DISPONIBILIDADE (WORK PREFERENCE XLSX)
+# ==============================================================================
+def processar_disponibilidade_xlsx(caminho_xlsx):
+    df = pd.read_excel(caminho_xlsx)
+    
+    colunas_fixas = ['Driver ID', 'Driver Name', 'Cluster', 'Vehicle Type', 'No Show Time', 'New Driver']
+    colunas_datas = [c for c in df.columns if c not in colunas_fixas]
+    
+    df = df.dropna(subset=['Cluster', 'Vehicle Type']).copy()
+    
+    df_long = df.melt(
+        id_vars=['Driver ID', 'Cluster', 'Vehicle Type'],
+        value_vars=colunas_datas,
+        var_name='Data_Ref',
+        value_name='Disponibilidade'
+    )
+    
+    df_long['Disponibilidade'] = df_long['Disponibilidade'].astype(str).str.strip()
+    df_validos = df_long[
+        (~df_long['Disponibilidade'].isin(['--', 'Not Available', 'nan', 'None', '']))
+    ].copy()
+    
+    df_validos['Cluster_Item'] = df_validos['Cluster'].astype(str).str.split(',')
+    df_exploded = df_validos.explode('Cluster_Item')
+    
+    df_exploded['cluster'] = df_exploded['Cluster_Item'].str.strip().str.upper()
+    df_exploded['modal'] = df_exploded['Vehicle Type'].astype(str).str.strip().str.upper()
+    df_exploded['data_ref'] = pd.to_datetime(df_exploded['Data_Ref']).dt.strftime('%Y-%m-%d')
+    
+    df_exploded = df_exploded[df_exploded['cluster'] != '']
+    return df_exploded[['Driver ID', 'data_ref', 'cluster', 'modal']]
+
+# ==============================================================================
+# BARRA LATERAL: BRANDING & PARÂMETROS
 # ==============================================================================
 with st.sidebar:
-    logo_html = f'<img src="{img_logo_oficial}" style="max-width: 100%; border-radius: 8px; margin-bottom: 10px;">' if img_logo_oficial else ''
+    confuso_html = f'<img src="{img_shopito_confuso}" style="max-width: 115px; border-radius: 8px; margin-bottom: 8px;">' if img_shopito_confuso else ''
     st.markdown(f"""
     <div class="sidebar-neon-card">
-        {logo_html}
+        {confuso_html}
         <div class="sidebar-title">CONFRONTO LOGÍSTICO</div>
         <div class="sidebar-badge-prod">MOTOR DUCKDB ATIVO</div>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("### ⚙️ Parâmetros dos CSVs")
-    separador = st.selectbox("Separador dos arquivos", options=[";", ",", "\t", "|"], index=0)
+    st.markdown("### ⚙️ Parâmetros de Cruzamento")
+    visao_cruzamento = st.radio(
+        "Granularidade",
+        options=["Consolidado (Período Total)", "Diário (Data + Cluster + Modal)"],
+        index=0
+    )
 
-    with st.expander("📦 Colunas: Atribuição (Rotas)", expanded=True):
-        col_id_rota = st.text_input("ID da Rota", value="id_rota")
-        col_cluster_atrib = st.text_input("Cluster / Região", value="cluster")
-        col_modal_atrib = st.text_input("Tipo de Veículo / Modal", value="tipo_veiculo")
+    regra_modal = st.radio(
+        "Modal na Atribuição",
+        options=["Veículo Executado (fallback Planejado)", "Apenas Veículo Planejado"],
+        index=0,
+        help="Usa 'Vehicle Type' e, se estiver vazio, assume 'Planned Vehicle Type'."
+    )
 
-    with st.expander("🚚 Colunas: Disponibilidade (Frota)", expanded=True):
-        col_id_mot = st.text_input("ID do Motorista / Placa", value="id_motorista")
-        col_cluster_disp = st.text_input("Região Atendida", value="regiao")
-        col_modal_disp = st.text_input("Modal / Veículo", value="modal")
+    with st.expander("🔧 Mapeamento Avançado (Colunas)", expanded=False):
+        separador = st.selectbox("Separador CSV", options=[",", ";", "\t", "|"], index=0)
+        col_id_rota = st.text_input("ID da Rota", value="Task ID")
+        col_cluster_atrib = st.text_input("Cluster", value="Cluster")
+        col_modal_atrib = st.text_input("Veículo Executado", value="Vehicle Type")
+        col_modal_plan = st.text_input("Veículo Planejado", value="Planned Vehicle Type")
+        col_data_atrib = st.text_input("Data de Entrega", value="Delivery Date")
 
     if img_shopito_entregador:
         st.markdown(f"""
         <div style="text-align: center; margin-top: 20px;">
-            <img src="{img_shopito_entregador}" style="max-width: 130px; border-radius: 12px; border: 1px solid #EE4D2D;">
+            <img src="{img_shopito_entregador}" style="max-width: 140px; border-radius: 12px; border: 1px solid #EE4D2D;">
         </div>
         """, unsafe_allow_html=True)
 
 # ==============================================================================
 # CABEÇALHO PRINCIPAL & UPLOAD DOS ARQUIVOS
 # ==============================================================================
-st.markdown("""
-<div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 24px;">
-    <h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px;">
-        CONFRONTO DE <span style="color: #EE4D2D;">ATRIBUIÇÃO vs. DISPONIBILIDADE</span>
-    </h1>
-    <p style="margin: 4px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">
-        Cruzamento massivo por <b>Cluster</b> e <b>Tipo de Veículo (Modal)</b> diretamente de pastas compactadas (.zip)
-    </p>
-</div>
-""", unsafe_allow_html=True)
+col_titulo, col_masc = st.columns([6, 1])
+with col_titulo:
+    st.markdown("""
+    <div style="border-bottom: 2px solid #EE4D2D; padding-bottom: 12px; margin-bottom: 24px;">
+        <h1 style="margin: 0; font-weight: 800; letter-spacing: -0.5px;">
+            CONFRONTO DE <span style="color: #EE4D2D;">ATRIBUIÇÃO vs. DISPONIBILIDADE</span>
+        </h1>
+        <p style="margin: 4px 0 0 0; color: #AAAAAA !important; font-size: 0.92rem;">
+            Análise massiva de rotas expedidas (<code>br_assignment_task</code>) contra a disponibilidade de frota (<code>work_preference</code>)
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+with col_masc:
+    if img_shopito_entregador:
+        st.markdown(f"""
+        <div style="text-align: right; padding-top: 4px;">
+            <img src="{img_shopito_entregador}" style="max-height: 76px; border-radius: 10px;">
+        </div>
+        """, unsafe_allow_html=True)
 
 col1, col2 = st.columns(2)
 with col1:
-    zip_atrib = st.file_uploader("1️⃣ Pasta ZIP — Atribuição de Entrega (Rotas/Pacotes)", type=["zip"])
+    arq_atrib = st.file_uploader("1️⃣ Pasta ZIP — Atribuição de Entrega (br_assignment_task.zip)", type=["zip"])
 with col2:
-    zip_disp = st.file_uploader("2️⃣ Pasta ZIP — Disponibilidade (Motoristas)", type=["zip"])
+    arq_disp = st.file_uploader("2️⃣ Arquivo — Disponibilidade (work_preference_result.xlsx ou .zip)", type=["xlsx", "zip"])
 
 # ==============================================================================
 # PROCESSAMENTO ANALÍTICO VIA DUCKDB
 # ==============================================================================
-if zip_atrib and zip_disp:
+if arq_atrib and arq_disp:
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("🚀 EXECUTAR CONFRONTO DE BASES", type="primary", use_container_width=True):
-        with st.spinner("Extraindo arquivos ZIP e cruzando milhões de registros via DuckDB..."):
+        with st.spinner("Extraindo CSVs gigantes, normalizando modais e cruzando bases via DuckDB..."):
             try:
                 with tempfile.TemporaryDirectory() as tmpdir:
                     dir_atrib = os.path.join(tmpdir, "atrib")
@@ -281,73 +308,148 @@ if zip_atrib and zip_disp:
                     os.makedirs(dir_atrib, exist_ok=True)
                     os.makedirs(dir_disp, exist_ok=True)
 
-                    with zipfile.ZipFile(zip_atrib, 'r') as z1:
+                    with zipfile.ZipFile(arq_atrib, 'r') as z1:
                         z1.extractall(dir_atrib)
-
-                    with zipfile.ZipFile(zip_disp, 'r') as z2:
-                        z2.extractall(dir_disp)
-
                     path_atrib_glob = os.path.join(dir_atrib, "**", "*.csv")
-                    path_disp_glob = os.path.join(dir_disp, "**", "*.csv")
 
-                    # Conecta em disco temporário para processar bases gigantes sem estourar RAM
+                    if arq_disp.name.lower().endswith(".zip"):
+                        with zipfile.ZipFile(arq_disp, 'r') as z2:
+                            z2.extractall(dir_disp)
+                        arquivos_xlsx = list(Path(dir_disp).rglob("*.xlsx"))
+                        if not arquivos_xlsx:
+                            raise FileNotFoundError("Nenhum arquivo .xlsx encontrado dentro do ZIP de disponibilidade.")
+                        df_disp_tratado = pd.concat([processar_disponibilidade_xlsx(p) for p in arquivos_xlsx], ignore_index=True)
+                    else:
+                        df_disp_tratado = processar_disponibilidade_xlsx(arq_disp)
+
                     db_path = os.path.join(tmpdir, "confronto.duckdb")
                     con = duckdb.connect(database=db_path)
+                    con.register("tbl_disponibilidade", df_disp_tratado)
 
-                    query = f"""
-                    WITH demanda_rotas AS (
-                        SELECT 
-                            UPPER(TRIM(CAST("{col_cluster_atrib}" AS VARCHAR))) AS cluster,
-                            UPPER(TRIM(CAST("{col_modal_atrib}" AS VARCHAR))) AS modal,
-                            COUNT(DISTINCT "{col_id_rota}") AS qtd_rotas,
-                            COUNT(*) AS qtd_pacotes
-                        FROM read_csv_auto('{path_atrib_glob}', delim='{separador}', all_varchar=True)
-                        GROUP BY 1, 2
-                    ),
-                    oferta_motoristas AS (
-                        SELECT 
-                            UPPER(TRIM(CAST("{col_cluster_disp}" AS VARCHAR))) AS cluster,
-                            UPPER(TRIM(CAST("{col_modal_disp}" AS VARCHAR))) AS modal,
-                            COUNT(DISTINCT "{col_id_mot}") AS qtd_motoristas
-                        FROM read_csv_auto('{path_disp_glob}', delim='{separador}', all_varchar=True)
-                        GROUP BY 1, 2
-                    )
-                    SELECT 
-                        COALESCE(d.cluster, o.cluster) AS Cluster,
-                        COALESCE(d.modal, o.modal) AS Modal,
-                        COALESCE(d.qtd_rotas, 0) AS Qtd_Rotas,
-                        COALESCE(d.qtd_pacotes, 0) AS Total_Pacotes,
-                        COALESCE(o.qtd_motoristas, 0) AS Motoristas_Disponiveis,
-                        (COALESCE(o.qtd_motoristas, 0) - COALESCE(d.qtd_rotas, 0)) AS Saldo_Frota,
-                        CASE 
-                            WHEN COALESCE(o.qtd_motoristas, 0) = 0 THEN 'SEM MOTORISTA'
-                            WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_motoristas, 0) THEN 'DEFICIT'
-                            ELSE 'OK'
-                        END AS Status
-                    FROM demanda_rotas d
-                    FULL OUTER JOIN oferta_motoristas o 
-                        ON d.cluster = o.cluster AND d.modal = o.modal
-                    ORDER BY Cluster, Modal;
+                    if regra_modal == "Veículo Executado (fallback Planejado)":
+                        expr_modal_bruto = f"""COALESCE(NULLIF(TRIM(CAST("{col_modal_atrib}" AS VARCHAR)), ''), TRIM(CAST("{col_modal_plan}" AS VARCHAR)), 'NÃO INFORMADO')"""
+                    else:
+                        expr_modal_bruto = f"""COALESCE(NULLIF(TRIM(CAST("{col_modal_plan}" AS VARCHAR)), ''), 'NÃO INFORMADO')"""
+
+                    expr_modal_limpo = f"""REPLACE(REPLACE(UPPER({expr_modal_bruto}), 'ZOF-', ''), '-AR', '')"""
+
+                    expr_data_iso = f"""
+                        COALESCE(
+                            STRFTIME(TRY_STRPTIME(SUBSTR(TRIM(CAST("{col_data_atrib}" AS VARCHAR)), 1, 10), '%d-%m-%Y'), '%Y-%m-%d'),
+                            SUBSTR(TRIM(CAST("{col_data_atrib}" AS VARCHAR)), 1, 10)
+                        )
                     """
+
+                    if visao_cruzamento == "Diário (Data + Cluster + Modal)":
+                        query = f"""
+                        WITH base_limpa AS (
+                            SELECT 
+                                "{col_id_rota}" AS task_id,
+                                {expr_data_iso} AS data_ref,
+                                UPPER(TRIM(CAST("{col_cluster_atrib}" AS VARCHAR))) AS cluster,
+                                {expr_modal_limpo} AS modal
+                            FROM read_csv_auto('{path_atrib_glob}', delim='{separador}', all_varchar=True)
+                            WHERE "{col_id_rota}" IS NOT NULL AND TRIM(CAST("{col_id_rota}" AS VARCHAR)) <> ''
+                        ),
+                        demanda_rotas AS (
+                            SELECT 
+                                data_ref,
+                                cluster,
+                                modal,
+                                COUNT(DISTINCT task_id) AS qtd_rotas,
+                                COUNT(*) AS qtd_pacotes
+                            FROM base_limpa
+                            GROUP BY 1, 2, 3
+                        ),
+                        oferta_motoristas AS (
+                            SELECT 
+                                data_ref,
+                                cluster,
+                                modal,
+                                COUNT(DISTINCT "Driver ID") AS qtd_motoristas
+                            FROM tbl_disponibilidade
+                            GROUP BY 1, 2, 3
+                        )
+                        SELECT 
+                            COALESCE(d.data_ref, o.data_ref) AS Data,
+                            COALESCE(d.cluster, o.cluster) AS Cluster,
+                            COALESCE(d.modal, o.modal) AS Modal,
+                            COALESCE(d.qtd_rotas, 0) AS Qtd_Rotas,
+                            COALESCE(d.qtd_pacotes, 0) AS Total_Pacotes,
+                            COALESCE(o.qtd_motoristas, 0) AS Motoristas_Disponiveis,
+                            (COALESCE(o.qtd_motoristas, 0) - COALESCE(d.qtd_rotas, 0)) AS Saldo_Frota,
+                            CASE 
+                                WHEN COALESCE(o.qtd_motoristas, 0) = 0 THEN 'SEM MOTORISTA'
+                                WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_motoristas, 0) THEN 'DEFICIT'
+                                ELSE 'OK'
+                            END AS Status
+                        FROM demanda_rotas d
+                        FULL OUTER JOIN oferta_motoristas o 
+                            ON d.data_ref = o.data_ref AND d.cluster = o.cluster AND d.modal = o.modal
+                        ORDER BY Data, Cluster, Modal;
+                        """
+                    else:
+                        query = f"""
+                        WITH base_limpa AS (
+                            SELECT 
+                                "{col_id_rota}" AS task_id,
+                                UPPER(TRIM(CAST("{col_cluster_atrib}" AS VARCHAR))) AS cluster,
+                                {expr_modal_limpo} AS modal
+                            FROM read_csv_auto('{path_atrib_glob}', delim='{separador}', all_varchar=True)
+                            WHERE "{col_id_rota}" IS NOT NULL AND TRIM(CAST("{col_id_rota}" AS VARCHAR)) <> ''
+                        ),
+                        demanda_rotas AS (
+                            SELECT 
+                                cluster,
+                                modal,
+                                COUNT(DISTINCT task_id) AS qtd_rotas,
+                                COUNT(*) AS qtd_pacotes
+                            FROM base_limpa
+                            GROUP BY 1, 2
+                        ),
+                        oferta_motoristas AS (
+                            SELECT 
+                                cluster,
+                                modal,
+                                COUNT(DISTINCT "Driver ID") AS qtd_motoristas_unicos,
+                                COUNT(*) AS qtd_diarias_ofertadas
+                            FROM tbl_disponibilidade
+                            GROUP BY 1, 2
+                        )
+                        SELECT 
+                            COALESCE(d.cluster, o.cluster) AS Cluster,
+                            COALESCE(d.modal, o.modal) AS Modal,
+                            COALESCE(d.qtd_rotas, 0) AS Qtd_Rotas,
+                            COALESCE(d.qtd_pacotes, 0) AS Total_Pacotes,
+                            COALESCE(o.qtd_motoristas_unicos, 0) AS Motoristas_Unicos_Atendem,
+                            COALESCE(o.qtd_diarias_ofertadas, 0) AS Diarias_Disponiveis_Periodo,
+                            (COALESCE(o.qtd_diarias_ofertadas, 0) - COALESCE(d.qtd_rotas, 0)) AS Saldo_Frota,
+                            CASE 
+                                WHEN COALESCE(o.qtd_motoristas_unicos, 0) = 0 THEN 'SEM MOTORISTA'
+                                WHEN COALESCE(d.qtd_rotas, 0) > COALESCE(o.qtd_diarias_ofertadas, 0) THEN 'DEFICIT'
+                                ELSE 'OK'
+                            END AS Status
+                        FROM demanda_rotas d
+                        FULL OUTER JOIN oferta_motoristas o 
+                            ON d.cluster = o.cluster AND d.modal = o.modal
+                        ORDER BY Cluster, Modal;
+                        """
 
                     df_resultado = con.execute(query).df()
                     con.close()
 
-                # Salva o resultado no session_state para permitir filtros sem reprocessar os ZIPs
                 st.session_state["df_confronto"] = df_resultado
 
             except Exception as e:
-                st.error(f"❌ Erro ao processar os arquivos. Verifique os nomes das colunas na barra lateral. Detalhe técnico: {e}")
+                st.error(f"❌ Erro ao processar os arquivos. Detalhe técnico: {e}")
 
 # ==============================================================================
-# PAINEL GERENCIAL DE RESULTADOS (PERSISTENTE NA SESSÃO)
+# PAINEL GERENCIAL DE RESULTADOS
 # ==============================================================================
 if "df_confronto" in st.session_state:
     df_res = st.session_state["df_confronto"]
-
     st.markdown("---")
-    
-    # Filtros rápidos em tela
+
     f1, f2, f3 = st.columns(3)
     with f1:
         clusters_disponiveis = ["TODOS"] + sorted(df_res["Cluster"].dropna().unique().tolist())
@@ -367,10 +469,10 @@ if "df_confronto" in st.session_state:
     if filtro_status != "TODOS":
         df_filtrado = df_filtrado[df_filtrado["Status"] == filtro_status]
 
-    # KPIs utilizando as classes .metric-card-gerencial do seu CSS
     total_rotas = int(df_filtrado["Qtd_Rotas"].sum())
     total_pacotes = int(df_filtrado["Total_Pacotes"].sum())
-    total_motoristas = int(df_filtrado["Motoristas_Disponiveis"].sum())
+    col_mot_kpi = "Motoristas_Disponiveis" if "Motoristas_Disponiveis" in df_filtrado.columns else "Diarias_Disponiveis_Periodo"
+    total_motoristas = int(df_filtrado[col_mot_kpi].sum())
     saldo_geral = int(df_filtrado["Saldo_Frota"].sum())
     cor_saldo = "#00E676" if saldo_geral >= 0 else "#FF5252"
 
@@ -378,7 +480,7 @@ if "df_confronto" in st.session_state:
     with k1:
         st.markdown(f"""
         <div class="metric-card-gerencial">
-            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS NO PERÍODO</div>
+            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">ROTAS EXPEDIDAS (TASK ID)</div>
             <div class="metric-num" style="color: #EE4D2D !important;">{total_rotas:,}</div>
         </div>
         """.replace(",", "."), unsafe_allow_html=True)
@@ -392,7 +494,7 @@ if "df_confronto" in st.session_state:
     with k3:
         st.markdown(f"""
         <div class="metric-card-gerencial">
-            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">MOTORISTAS DISPONÍVEIS</div>
+            <div style="font-size: 0.82rem; color: #AAAAAA !important; font-weight: 600;">OFERTA DE FROTA</div>
             <div class="metric-num" style="color: #00E676 !important;">{total_motoristas:,}</div>
         </div>
         """.replace(",", "."), unsafe_allow_html=True)
@@ -405,11 +507,8 @@ if "df_confronto" in st.session_state:
         """.replace(",", "."), unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-
-    # Tabela Consolidada
     st.dataframe(df_filtrado, use_container_width=True, hide_index=True)
 
-    # Exportação para Excel
     excel_path = os.path.join(tempfile.gettempdir(), "confronto_rotas_vs_disponibilidade.xlsx")
     df_filtrado.to_excel(excel_path, index=False)
 
